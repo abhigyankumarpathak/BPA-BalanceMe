@@ -220,6 +220,51 @@
     }
     .dots a:hover span, .dots a:focus-visible span { opacity: 1; }
 
+    /* ---------- Section chips (phones only) ---------- */
+    .chips {
+      display: none;
+      position: fixed;
+      top: 68px;
+      left: 0;
+      right: 0;
+      z-index: 90;
+      background: rgba(247, 246, 241, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      transform: translateY(-100%);
+      opacity: 0;
+      visibility: hidden;
+      transition: transform 0.25s ease, opacity 0.25s ease, visibility 0.25s;
+    }
+    .past-hero .chips { transform: none; opacity: 1; visibility: visible; }
+    .chips-track {
+      display: flex;
+      gap: 8px;
+      padding: 8px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      /* Soft fade on the right edge hints that the row scrolls */
+      -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+      mask-image: linear-gradient(90deg, #000 85%, transparent);
+    }
+    .chips-track::-webkit-scrollbar { display: none; }
+    .chips a {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.9rem;
+      transition: background 0.2s, color 0.2s;
+    }
+    .chips a.is-active { background: var(--accent); color: #fff; }
+    .chips a:last-child { margin-right: 32px; }
+
     /* ---------- Footer ---------- */
     .footer { background: var(--ink); color: var(--bg); }
     .footer-inner {
@@ -248,6 +293,9 @@
       .header { padding: 0 16px; }
       .wordmark { font-size: 1.2rem; }
       .dots { display: none; }
+      .chips { display: block; }
+      /* Leave room for the header and chip row when jumping to a section */
+      .page { scroll-margin-top: 24px; }
       .hero, .app-intro, .page { padding-left: 20px; padding-right: 20px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -284,6 +332,16 @@
     <a href="#s3" data-nav><span>Section 3</span></a>
     <a href="#s4" data-nav><span>Section 4</span></a>
     <a href="#s5" data-nav><span>Section 5</span></a>
+  </nav>
+
+  <nav class="chips" aria-label="Sections">
+    <div class="chips-track">
+      <a href="#s1" data-nav>Section 1</a>
+      <a href="#s2" data-nav>Section 2</a>
+      <a href="#s3" data-nav>Section 3</a>
+      <a href="#s4" data-nav>Section 4</a>
+      <a href="#s5" data-nav>Section 5</a>
+    </div>
   </nav>
 
   <section class="hero" id="top">
@@ -331,11 +389,20 @@
   <script src="nav-options/base.js"></script>
   <script>
     const bar = document.getElementById("progress");
+    const hero = document.querySelector(".hero");
+    const track = document.querySelector(".chips-track");
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - innerHeight;
       bar.style.width = (scrollY / max) * 100 + "%";
       document.body.classList.toggle("scrolled", scrollY > 8);
+      document.body.classList.toggle("past-hero", scrollY > hero.offsetHeight - 120);
     };
+
+    // Keep the current section's chip centred in the row whenever it changes
+    new MutationObserver(() => {
+      const chip = track.querySelector(".is-active");
+      if (chip) track.scrollTo({ left: chip.offsetLeft - (track.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+    }).observe(track, { subtree: true, attributes: true, attributeFilter: ["class"] });
     addEventListener("scroll", onScroll, { passive: true });
     onScroll();
   </script>
