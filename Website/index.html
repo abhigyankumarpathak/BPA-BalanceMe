@@ -3,35 +3,179 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BalanceMe</title>
+  <title>BalanceMe | Less screen. More you.</title>
+  <meta name="description" content="BalanceMe helps Gen Z notice their screen habits, set flexible goals and feel better offline.">
+  <meta name="theme-color" content="#f7f6f1">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="nav-options/base.css">
   <style>
-    /* Minimal header that sits over the page */
+    /* ---------- Logo ---------- */
+    .logo { display: inline-flex; align-items: center; gap: 10px; }
+    .mark {
+      --m-sun: var(--peach);
+      --m-block: var(--sage);
+      --m-inner: var(--accent-soft);
+      --m-base: var(--accent);
+      flex: none;
+    }
+    .mark--dark {
+      --m-block: var(--bg);
+      --m-inner: #2a6e66;
+      --m-base: var(--sage-light);
+    }
+    .wordmark {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 1.4rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .wordmark .me { color: var(--orange); }
+
+    /* ---------- Header ---------- */
     .header {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
-      height: 60px;
+      height: 68px;
       padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(244, 247, 246, 0.85);
-      backdrop-filter: blur(8px);
+      background: rgba(247, 246, 241, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.2s;
       z-index: 100;
     }
+    .scrolled .header { border-bottom-color: var(--line); }
     .progress {
       position: absolute;
       left: 0;
-      bottom: 0;
+      bottom: -1px;
       height: 3px;
-      background: var(--accent);
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(90deg, var(--sage), var(--peach));
       width: 0;
     }
-    .page { padding-top: 96px; }
 
-    /* Dot navigation on the right edge */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-weight: 700;
+      transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(31, 95, 91, 0.25); }
+    .btn-primary:hover { background: var(--ink); }
+    .btn-ghost { color: var(--accent); border: 2px solid var(--accent); }
+    .btn-ghost:hover { background: var(--accent-soft); }
+    .btn-sm { min-height: 40px; padding: 8px 18px; font-size: 0.95rem; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--peach); outline-offset: 3px; border-radius: 8px; }
+    .btn:focus-visible { border-radius: 999px; }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 140px 24px 72px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 48px;
+    }
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .hero h1 {
+      font-size: clamp(2.6rem, 6vw, 4.4rem);
+      line-height: 1.02;
+      margin: 0 0 20px;
+      color: var(--text);
+    }
+    .hero h1 .accent { color: var(--orange); }
+    .hero p { font-size: 1.15rem; color: var(--muted); max-width: 520px; margin: 0 0 32px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-art {
+      position: relative;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+    .hero-art::before {
+      content: "";
+      position: absolute;
+      inset: 4%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 40%, #fff 0%, var(--accent-soft) 70%);
+    }
+    .hero-art .mark { position: relative; width: 56%; height: auto; }
+    .hero-art .m-sun-shape { animation: bob 5s ease-in-out infinite; transform-origin: center; }
+    .hero-art .m-block-shape { animation: tilt 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes bob { 50% { transform: translateY(-6px); } }
+    @keyframes tilt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(-1deg); } }
+
+    /* ---------- App prototype box ---------- */
+    .app-intro { max-width: 1080px; margin: 0 auto; padding: 0 24px 24px; scroll-margin-top: 90px; }
+    .app-box {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 1px 2px rgba(22, 62, 59, 0.04), 0 12px 32px rgba(22, 62, 59, 0.06);
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .app-box:hover {
+      transform: translateY(-3px);
+      border-color: var(--sage);
+      box-shadow: 0 16px 40px rgba(22, 62, 59, 0.12);
+    }
+    /* The main link stretches over the whole box; other links sit above it */
+    .app-box .main-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    .app-box .over { position: relative; z-index: 1; }
+    .qr {
+      flex: none;
+      padding: 10px;
+      border-radius: 16px;
+      background: var(--accent-soft);
+    }
+    .qr img { display: block; border-radius: 8px; background: #fff; }
+    .app-box h2 { margin: 0 0 6px; font-size: 1.35rem; }
+    .app-box p { margin: 0 0 8px; color: var(--muted); font-size: 0.95rem; }
+    .app-box a { color: var(--accent); font-weight: 700; }
+    .app-box .main-link { display: inline-block; margin: 4px 0 6px; }
+    @media (max-width: 560px) { .app-box { flex-direction: column; align-items: flex-start; } }
+
+    /* ---------- Sections ---------- */
+    .page { padding-top: 104px; scroll-margin-top: 0; }
+    .page h1 { font-size: clamp(2rem, 4vw, 2.6rem); }
+    .ph { border-radius: 20px; }
+    .ph-hero { background: linear-gradient(135deg, var(--accent-soft), var(--placeholder)); }
+    .ph-card { background: var(--surface); border: 1px solid var(--line); }
+    body[data-mode="scroll"] .page { border-bottom: 0; }
+
+    /* ---------- Dot navigation ---------- */
     .dots {
       position: fixed;
       right: 24px;
@@ -39,70 +183,98 @@
       transform: translateY(-50%);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 6px;
       z-index: 100;
     }
     .dots a {
       position: relative;
-      display: block;
-      width: 12px;
-      height: 12px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+    }
+    .dots a::before {
+      content: "";
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       border: 2px solid var(--accent);
-      transition: transform 0.2s, background 0.2s;
+      transition: transform 0.2s, background 0.2s, border-color 0.2s;
     }
-    .dots a.is-active { background: var(--accent); transform: scale(1.3); }
+    .dots a.is-active::before { background: var(--peach); border-color: var(--peach); transform: scale(1.35); }
     .dots a span {
       position: absolute;
-      right: 24px;
+      right: 30px;
       top: 50%;
       transform: translateY(-50%);
       white-space: nowrap;
       font-size: 0.8rem;
-      background: var(--text);
-      color: #fff;
+      font-weight: 700;
+      background: var(--ink);
+      color: var(--bg);
       padding: 4px 10px;
-      border-radius: 6px;
+      border-radius: 8px;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.15s;
     }
-    .dots a:hover span { opacity: 1; }
+    .dots a:hover span, .dots a:focus-visible span { opacity: 1; }
 
-    @media (max-width: 600px) {
-      .dots { right: 10px; gap: 12px; }
-      .dots a span { display: none; }
-    }
-
-    /* App prototype box */
-    .app-intro { max-width: 960px; margin: 0 auto; padding: 96px 24px 0; }
-    .app-box {
+    /* ---------- Footer ---------- */
+    .footer { background: var(--ink); color: var(--bg); }
+    .footer-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 48px 24px;
       display: flex;
-      gap: 24px;
+      flex-wrap: wrap;
       align-items: center;
-      padding: 20px;
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: var(--radius);
-      position: relative;
-      cursor: pointer;
-      transition: transform 0.15s, box-shadow 0.15s;
+      justify-content: space-between;
+      gap: 24px;
     }
-    .app-box:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08); }
-    /* The main link stretches over the whole box; other links sit above it */
-    .app-box .main-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-    .app-box .over { position: relative; z-index: 1; }
-    .app-box img { flex: none; border-radius: 8px; }
-    .app-box h2 { margin: 0 0 6px; font-size: 1.1rem; }
-    .app-box p { margin: 0 0 6px; color: var(--muted); font-size: 0.92rem; }
-    .app-box a { color: var(--accent); font-weight: 600; }
-    @media (max-width: 560px) { .app-box { flex-direction: column; align-items: flex-start; } }
+    .footer .wordmark { color: var(--bg); }
+    .footer .wordmark .me { color: var(--peach); }
+    .footer .tagline { margin: 2px 0 0; color: var(--sage-light); font-weight: 700; font-size: 0.95rem; }
+    .footer a.btn { background: var(--peach); color: var(--ink); }
+    .footer a.btn:hover { background: #f6b877; }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding-top: 112px; gap: 16px; text-align: center; }
+      .hero p { margin-left: auto; margin-right: auto; }
+      .hero-actions { justify-content: center; }
+      .hero-art { order: -1; width: min(240px, 60vw); margin: 0 auto; }
+    }
+    @media (max-width: 600px) {
+      .header { padding: 0 16px; }
+      .wordmark { font-size: 1.2rem; }
+      .dots { display: none; }
+      .hero, .app-intro, .page { padding-left: 20px; padding-right: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body data-mode="scroll">
+  <!-- Logo mark, drawn once and reused -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="bm-mark" viewBox="0 0 150 145">
+      <circle class="m-sun-shape" cx="75" cy="23" r="22" style="fill: var(--m-sun)"/>
+      <g class="m-block-shape" transform="rotate(-5 74 68)">
+        <rect x="24" y="52" width="100" height="32" rx="9" style="fill: var(--m-block)"/>
+        <rect x="35" y="60" width="78" height="16" rx="5" style="fill: var(--m-inner)"/>
+      </g>
+      <rect x="2" y="99" width="146" height="42" rx="21" style="fill: var(--m-base)"/>
+    </symbol>
+  </svg>
+
   <header class="header">
-    <a href="#s1" class="brand">BalanceMe</a>
-    <a href="#s5" style="color: var(--accent); font-weight: 600;">Jump to end &darr;</a>
+    <a href="#top" class="logo" aria-label="BalanceMe home">
+      <svg class="mark" width="34" height="33" aria-hidden="true"><use href="#bm-mark"/></svg>
+      <span class="wordmark">Balance <span class="me">Me</span></span>
+    </a>
+    <a href="#app" class="btn btn-primary btn-sm">Try the app</a>
     <div class="progress" id="progress"></div>
   </header>
 
@@ -114,9 +286,24 @@
     <a href="#s5" data-nav><span>Section 5</span></a>
   </nav>
 
-  <div class="app-intro">
+  <section class="hero" id="top">
+    <div>
+      <span class="eyebrow">Screen balance for Gen Z</span>
+      <h1>Less screen.<br><span class="accent">More you.</span></h1>
+      <p>BalanceMe helps you notice your screen habits, set goals that flex with your life and feel better offline. No shaming, no lockouts, just small steps that add up.</p>
+      <div class="hero-actions">
+        <a href="#app" class="btn btn-primary">Try the app prototype</a>
+        <a href="#s1" class="btn btn-ghost">Learn more</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg class="mark" viewBox="0 0 150 145"><use href="#bm-mark"/></svg>
+    </div>
+  </section>
+
+  <div class="app-intro" id="app">
     <div class="app-box">
-      <img src="app-qr.svg" alt="QR code to open the BalanceMe app in Expo Go" width="132" height="132">
+      <div class="qr"><img src="app-qr.svg" alt="QR code to open the BalanceMe app in Expo Go" width="132" height="132"></div>
       <div>
         <h2>App prototype: 5 design options</h2>
         <p>Each option has its own navigation and look, with sign-up, log-in and all five required screens: screen time, goals, nudges, focus mode and reflection. Prototype only, so nothing is saved.</p>
@@ -127,13 +314,30 @@
   </div>
 
   <main id="content"></main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="logo">
+        <svg class="mark mark--dark" width="48" height="46" aria-hidden="true"><use href="#bm-mark"/></svg>
+        <div>
+          <span class="wordmark">Balance <span class="me">Me</span></span>
+          <p class="tagline">Less screen. More you.</p>
+        </div>
+      </div>
+      <a href="app/" class="btn">Open the app &rarr;</a>
+    </div>
+  </footer>
+
   <script src="nav-options/base.js"></script>
   <script>
     const bar = document.getElementById("progress");
-    addEventListener("scroll", () => {
+    const onScroll = () => {
       const max = document.documentElement.scrollHeight - innerHeight;
       bar.style.width = (scrollY / max) * 100 + "%";
-    });
+      document.body.classList.toggle("scrolled", scrollY > 8);
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
   </script>
 </body>
 </html>
