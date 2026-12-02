@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { AppProvider, ThemeContext, useApp } from './src/state';
-import { POP_COLORS, THEME } from './src/themes';
+import { FONTS, POP_COLORS, THEME } from './src/themes';
+import { goToWebsite } from './src/ui';
 import { DEMO_USER } from './src/mockData';
 import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -53,6 +54,15 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={[styles.outer, framed && { backgroundColor: '#dbe9e5' }]}>
+        {framed && (
+          <Pressable
+            onPress={goToWebsite}
+            accessibilityRole="link"
+            style={({ hovered }) => [styles.siteLink, hovered && { backgroundColor: THEME.primary }]}
+          >
+            <Text style={styles.siteLinkText}>← Back to the BalanceMe website</Text>
+          </Pressable>
+        )}
         <View style={[styles.phone, framed && styles.frame]}>
           {fontsLoaded && (
             <ThemeContext.Provider value={theme}>
@@ -81,6 +91,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: THEME.bg,
   },
+  siteLink: { marginBottom: 12, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, backgroundColor: THEME.text },
+  siteLinkText: { color: '#ffffff', fontFamily: FONTS.bold, fontSize: 14 },
   // On a computer the app shows inside a phone-sized frame
   frame: { maxWidth: 420, maxHeight: 860, borderRadius: 32, borderWidth: 1, borderColor: 'rgba(22, 64, 61, 0.12)' },
 });

@@ -83,6 +83,32 @@
     .btn-ghost { color: var(--accent); border: 2px solid var(--accent); }
     .btn-ghost:hover { background: var(--accent-soft); }
     .btn-sm { min-height: 40px; padding: 8px 18px; font-size: 0.95rem; }
+
+    /* Header "Try the app": a soft peach ring pulses out every few seconds and the arrow nudges */
+    .btn-try { position: relative; gap: 6px; }
+    .btn-try::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 999px;
+      border: 2px solid var(--peach);
+      opacity: 0;
+      pointer-events: none;
+      animation: try-pulse 3s ease-out infinite;
+    }
+    .btn-try .arrow { display: inline-block; animation: try-nudge 3s ease-in-out infinite; }
+    .btn-try:hover .arrow { animation: none; transform: translateX(4px); }
+    .btn-try:hover::after { animation: none; opacity: 1; transform: none; }
+    @keyframes try-pulse {
+      0% { opacity: 0.9; transform: scale(0.96); }
+      60%, 100% { opacity: 0; transform: scale(1.22); }
+    }
+    @keyframes try-nudge {
+      0%, 55%, 100% { transform: none; }
+      65% { transform: translateX(4px); }
+      75% { transform: none; }
+      85% { transform: translateX(4px); }
+    }
     a:focus-visible, button:focus-visible { outline: 3px solid var(--peach); outline-offset: 3px; border-radius: 8px; }
     .btn:focus-visible { border-radius: 999px; }
 
@@ -383,7 +409,7 @@
       <svg class="mark" width="34" height="33" aria-hidden="true"><use href="#bm-mark"/></svg>
       <span class="wordmark">Balance <span class="me">Me</span></span>
     </a>
-    <a href="app/" class="btn btn-primary btn-sm">Try the app</a>
+    <a href="app/" class="btn btn-primary btn-sm btn-try">Try the app <span class="arrow" aria-hidden="true">&rarr;</span></a>
     <div class="progress" id="progress"></div>
   </header>
 

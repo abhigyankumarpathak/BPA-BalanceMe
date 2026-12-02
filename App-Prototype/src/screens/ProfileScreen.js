@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
 import { FONTS, POP_COLORS } from '../themes';
-import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, focusRing, Header, HeaderButton, Icon, PopChip, Progress, Row, Screen, T, ToggleRow } from '../ui';
+import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, focusRing, goToWebsite, Header, HeaderButton, Icon, PopChip, Progress, Row, Screen, T, ToggleRow } from '../ui';
 import { FOCUS_AREAS, fmt } from '../mockData';
 
 const LIMITS = [120, 180, 210, 240, 300];
@@ -108,6 +108,7 @@ export default function ProfileScreen({ onClose }) {
 
         <Disclaimer />
         <Button title="Sign out" variant="secondary" icon="log-out-outline" onPress={signOut} />
+        <Button title="Back to the website" variant="ghost" icon="globe-outline" onPress={goToWebsite} />
       </Screen>
     </View>
   );

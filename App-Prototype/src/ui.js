@@ -1,9 +1,16 @@
 // Shared building blocks used by every screen.
-import { Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
 import { MOODS } from './mockData';
+
+// Leave the app for the BalanceMe website. On the web the app lives at /app/, so the site is one level up.
+export const WEBSITE_URL = 'https://bpa-balanceme.onrender.com';
+export function goToWebsite() {
+  if (Platform.OS === 'web') window.location.href = '/';
+  else Linking.openURL(WEBSITE_URL);
+}
 
 // Keyboard focus ring in the user's pop color. Web only, and only after the Tab key is used,
 // so tapping or clicking never leaves a ring behind.
@@ -372,6 +379,7 @@ export function Wordmark({ size = 22 }) {
 // Header: the brand on the main screens, or a back button and title on inner screens
 export function Header({ title, left, onProfile }) {
   const t = useTheme();
+  const { width } = useWindowDimensions();
   return (
     <View
       style={{
@@ -394,6 +402,8 @@ export function Header({ title, left, onProfile }) {
           <Wordmark size={21} />
         </Row>
       )}
+      {/* On a phone's browser there is no frame around the app, so offer the way back here */}
+      {Platform.OS === 'web' && width <= 500 && <HeaderButton icon="globe-outline" label="Back to the website" onPress={goToWebsite} />}
       {onProfile && <Avatar onPress={onProfile} />}
     </View>
   );

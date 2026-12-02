@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
 import { FONTS, tint } from '../themes';
-import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, Icon, IconBubble, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
+import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 
 const isEmail = (e) => /^\S+@\S+\.\S+$/.test(e.trim());
@@ -65,7 +65,19 @@ function Welcome({ go }) {
   const { setUser } = useApp();
   return (
     <Shell>
-      <View style={{ alignItems: 'center', gap: 14, marginTop: 28 }}>
+      <Pressable
+        onPress={goToWebsite}
+        accessibilityRole="link"
+        accessibilityLabel="Back to the BalanceMe website"
+        style={({ focused }) => [
+          { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, paddingRight: 8, borderRadius: 12 },
+          focusRing(t, focused),
+        ]}
+      >
+        <Icon name="chevron-back" size={18} color={t.blue} />
+        <Text style={{ color: t.blue, fontFamily: FONTS.bold, fontSize: 15 }}>Website</Text>
+      </Pressable>
+      <View style={{ alignItems: 'center', gap: 14, marginTop: 4 }}>
         <View style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: t.mint, borderWidth: 3, borderColor: tint(t.pop, 0.55), alignItems: 'center', justifyContent: 'center' }}>
           <BrandMark size={76} />
         </View>
