@@ -1,20 +1,28 @@
-// Shared, theme-aware building blocks used by every screen and every design option.
-import { createContext, useContext } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+// Shared building blocks used by every screen.
+import { Platform, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useTheme } from './state';
+import { BRAND, FONTS, tint } from './themes';
 import { MOODS } from './mockData';
 
-// Extra space each navigation style needs at the bottom of scrolling screens
-export const PadContext = createContext(32);
+// Keyboard focus ring in the user's pop color. Web only, and only after the Tab key is used,
+// so tapping or clicking never leaves a ring behind.
+let keyboardNav = false;
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => { if (e.key === 'Tab') keyboardNav = true; }, true);
+  window.addEventListener('pointerdown', () => { keyboardNav = false; }, true);
+}
+export const focusRing = (t, focused) =>
+  Platform.OS === 'web' && focused && keyboardNav
+    ? { outlineStyle: 'solid', outlineWidth: 3, outlineColor: t.pop, outlineOffset: 2 }
+    : null;
 
 export function Screen({ children, style }) {
   const t = useTheme();
-  const pad = useContext(PadContext);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={[{ padding: 20, paddingBottom: pad, gap: 16 }, style]}
+      contentContainerStyle={[{ padding: 20, paddingBottom: 32, gap: 16 }, style]}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -22,19 +30,19 @@ export function Screen({ children, style }) {
   );
 }
 
-export function T({ variant = 'body', style, children, ...rest }) {
+export function T({ variant = 'body', weight, style, children, ...rest }) {
   const t = useTheme();
   const v = {
-    big: { fontSize: 40, fontWeight: '800', color: t.text, letterSpacing: -1 },
-    title: { fontSize: 28, fontWeight: '800', color: t.text, letterSpacing: -0.5 },
-    h2: { fontSize: 18, fontWeight: '700', color: t.text },
-    body: { fontSize: 15, color: t.text, lineHeight: 21 },
-    muted: { fontSize: 14, color: t.muted, lineHeight: 20 },
-    small: { fontSize: 12, color: t.muted },
-    label: { fontSize: 12, fontWeight: '700', color: t.muted, textTransform: 'uppercase', letterSpacing: 1 },
+    big: { fontSize: 40, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.5 },
+    title: { fontSize: 28, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.3 },
+    h2: { fontSize: 19, fontFamily: FONTS.head, color: t.text },
+    body: { fontSize: 15, fontFamily: FONTS.regular, color: t.text, lineHeight: 22 },
+    muted: { fontSize: 14, fontFamily: FONTS.regular, color: t.muted, lineHeight: 20 },
+    small: { fontSize: 12, fontFamily: FONTS.regular, color: t.muted, lineHeight: 17 },
+    label: { fontSize: 12, fontFamily: FONTS.heavy, color: t.muted, textTransform: 'uppercase', letterSpacing: 1 },
   }[variant];
   return (
-    <Text style={[v, style]} {...rest}>
+    <Text style={[v, weight && { fontFamily: FONTS[weight] }, style]} {...rest}>
       {children}
     </Text>
   );
@@ -45,27 +53,26 @@ export function Icon({ name, size = 22, color, style }) {
   return <Ionicons name={name} size={size} color={color || t.text} style={style} />;
 }
 
-export function Card({ children, style, onPress, tone = 'surface', accessibilityLabel }) {
+export function Card({ children, style, tone = 'surface' }) {
   const t = useTheme();
-  const bg = { surface: t.surface, soft: t.accentSoft, alt: t.surfaceAlt, accent: t.accent }[tone];
-  const base = {
-    backgroundColor: bg,
-    borderRadius: t.radius,
-    padding: 16,
-    gap: 10,
-    borderWidth: tone === 'surface' ? 1 : 0,
-    borderColor: t.line,
-  };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  const bg = { surface: t.surface, mint: t.mint, blue: t.blueSoft }[tone];
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [base, style, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}
+    <View
+      style={[
+        {
+          backgroundColor: bg,
+          borderRadius: t.radius,
+          padding: 18,
+          gap: 12,
+          borderWidth: tone === 'surface' ? 1 : 0,
+          borderColor: t.line,
+          boxShadow: tone === 'surface' ? t.shadow : undefined,
+        },
+        style,
+      ]}
     >
       {children}
-    </Pressable>
+    </View>
   );
 }
 
@@ -76,8 +83,8 @@ export function Row({ children, style, gap = 12 }) {
 export function Button({ title, onPress, variant = 'primary', icon, disabled, style, small }) {
   const t = useTheme();
   const v = {
-    primary: { bg: t.accent, fg: t.onAccent, border: t.accent },
-    secondary: { bg: 'transparent', fg: t.accent, border: t.accent },
+    primary: { bg: t.primary, fg: t.onPrimary, border: t.primary },
+    secondary: { bg: 'transparent', fg: t.blue, border: t.blue },
     ghost: { bg: 'transparent', fg: t.muted, border: 'transparent' },
   }[variant];
   return (
@@ -86,10 +93,10 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [
+      style={({ pressed, focused }) => [
         {
-          minHeight: small ? 40 : 50,
-          paddingHorizontal: small ? 14 : 20,
+          minHeight: small ? 44 : 52,
+          paddingHorizontal: small ? 16 : 22,
           borderRadius: 999,
           backgroundColor: v.bg,
           borderWidth: 1.5,
@@ -99,12 +106,14 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
           justifyContent: 'center',
           gap: 8,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          boxShadow: variant === 'primary' ? '0px 6px 16px rgba(31, 122, 108, 0.22)' : undefined,
         },
+        focusRing(t, focused),
         style,
       ]}
     >
       {icon && <Icon name={icon} size={small ? 16 : 18} color={v.fg} />}
-      <Text style={{ color: v.fg, fontWeight: '700', fontSize: small ? 14 : 16 }}>{title}</Text>
+      <Text style={{ color: v.fg, fontFamily: FONTS.bold, fontSize: small ? 14 : 16 }}>{title}</Text>
     </Pressable>
   );
 }
@@ -113,18 +122,19 @@ export function Field({ label, error, style, multiline, ...props }) {
   const t = useTheme();
   return (
     <View style={[{ gap: 6 }, style]}>
-      {label && <T variant="small" style={{ fontWeight: '700', color: t.text }}>{label}</T>}
+      {label && <T variant="small" weight="bold" style={{ color: t.text }}>{label}</T>}
       <TextInput
         placeholderTextColor={t.muted}
         accessibilityLabel={label}
         multiline={multiline}
         style={{
-          minHeight: multiline ? 96 : 50,
-          borderRadius: 12,
+          minHeight: multiline ? 96 : 52,
+          borderRadius: 14,
           borderWidth: 1.5,
-          borderColor: error ? '#d93a3a' : t.line,
+          borderColor: error ? t.error : t.line,
           backgroundColor: t.surface,
           color: t.text,
+          fontFamily: FONTS.regular,
           paddingHorizontal: 14,
           paddingVertical: multiline ? 12 : 0,
           fontSize: 16,
@@ -132,7 +142,7 @@ export function Field({ label, error, style, multiline, ...props }) {
         }}
         {...props}
       />
-      {error ? <Text style={{ color: t.dark ? '#ff9b9b' : '#b42318', fontSize: 13 }}>{error}</Text> : null}
+      {error ? <Text style={{ color: t.error, fontSize: 13, fontFamily: FONTS.semibold }}>{error}</Text> : null}
     </View>
   );
 }
@@ -145,19 +155,22 @@ export function Chip({ label, selected, onPress, icon, disabled }) {
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
-      style={{
-        minHeight: 40,
-        paddingHorizontal: 14,
-        borderRadius: 999,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        backgroundColor: selected ? t.accent : t.surfaceAlt,
-        opacity: disabled ? 0.5 : 1,
-      }}
+      style={({ focused }) => [
+        {
+          minHeight: 44,
+          paddingHorizontal: 16,
+          borderRadius: 999,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          backgroundColor: selected ? t.primary : t.mint,
+          opacity: disabled ? 0.5 : 1,
+        },
+        focusRing(t, focused),
+      ]}
     >
-      {icon && <Icon name={icon} size={16} color={selected ? t.onAccent : t.text} />}
-      <Text style={{ color: selected ? t.onAccent : t.text, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+      {icon && <Icon name={icon} size={16} color={selected ? t.onPrimary : t.text} />}
+      <Text style={{ color: selected ? t.onPrimary : t.text, fontFamily: FONTS.semibold, fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -166,24 +179,44 @@ export function ChipRow({ children }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
 }
 
+// Small label tinted with the pop color (pine text keeps it readable on every option)
+export function PopChip({ label, icon }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 5,
+        borderRadius: 999,
+        backgroundColor: tint(t.pop, 0.22),
+        borderWidth: 1.5,
+        borderColor: t.pop,
+      }}
+    >
+      {icon && <Icon name={icon} size={14} color={t.text} />}
+      <Text style={{ color: t.text, fontFamily: FONTS.bold, fontSize: 12 }}>{label}</Text>
+    </View>
+  );
+}
+
 export function ToggleRow({ title, subtitle, value, onValueChange, icon }) {
   const t = useTheme();
   return (
     <Row style={{ minHeight: 48 }}>
-      {icon && (
-        <View style={[styles.iconBubble, { backgroundColor: t.surfaceAlt }]}>
-          <Icon name={icon} size={18} />
-        </View>
-      )}
+      {icon && <IconBubble name={icon} />}
       <View style={{ flex: 1 }}>
-        <T style={{ fontWeight: '600' }}>{title}</T>
+        <T weight="semibold">{title}</T>
         {subtitle ? <T variant="small">{subtitle}</T> : null}
       </View>
       <Switch
         value={value}
         onValueChange={onValueChange}
         accessibilityLabel={title}
-        trackColor={{ true: t.accent, false: t.line }}
+        trackColor={{ true: t.primary, false: t.line }}
         thumbColor="#ffffff"
         activeThumbColor="#ffffff"
       />
@@ -191,22 +224,23 @@ export function ToggleRow({ title, subtitle, value, onValueChange, icon }) {
   );
 }
 
-export function Progress({ value, color, height = 10 }) {
+// Progress bars use the pop color
+export function Progress({ value, height = 8 }) {
   const t = useTheme();
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: t.surfaceAlt, overflow: 'hidden' }}>
-      <View style={{ width: `${pct}%`, height: '100%', borderRadius: height, backgroundColor: color || t.accent }} />
+    <View style={{ height, borderRadius: height, backgroundColor: t.mint, overflow: 'hidden' }}>
+      <View style={{ width: `${pct}%`, height: '100%', borderRadius: height, backgroundColor: t.pop }} />
     </View>
   );
 }
 
-export function IconBubble({ name, size = 18, tone = 'alt' }) {
+export function IconBubble({ name, size = 18, tone = 'mint', box = 38 }) {
   const t = useTheme();
-  const bg = tone === 'accent' ? t.accent : tone === 'soft' ? t.accentSoft : t.surfaceAlt;
-  const fg = tone === 'accent' ? t.onAccent : tone === 'soft' ? t.accent : t.text;
+  const bg = tone === 'blue' ? t.blueSoft : t.mint;
+  const fg = tone === 'blue' ? t.blue : t.primary;
   return (
-    <View style={[styles.iconBubble, { backgroundColor: bg }]}>
+    <View style={{ width: box, height: box, borderRadius: box * 0.34, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={size} color={fg} />
     </View>
   );
@@ -225,16 +259,19 @@ export function MoodPicker({ value, onChange }) {
             accessibilityRole="button"
             accessibilityLabel={`Mood: ${m.label}`}
             accessibilityState={{ selected: on }}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              paddingVertical: 8,
-              borderRadius: 14,
-              backgroundColor: on ? t.accent : 'transparent',
-            }}
+            style={({ focused }) => [
+              {
+                flex: 1,
+                alignItems: 'center',
+                paddingVertical: 8,
+                borderRadius: 14,
+                backgroundColor: on ? t.primary : 'transparent',
+              },
+              focusRing(t, focused),
+            ]}
           >
             <Text style={{ fontSize: 28 }}>{m.emoji}</Text>
-            <Text style={{ fontSize: 11, fontWeight: '600', color: on ? t.onAccent : t.muted }}>{m.label}</Text>
+            <Text style={{ fontSize: 11, fontFamily: FONTS.semibold, color: on ? t.onPrimary : t.muted }}>{m.label}</Text>
           </Pressable>
         );
       })}
@@ -251,24 +288,21 @@ export function Disclaimer() {
         flexDirection: 'row',
         gap: 10,
         padding: 12,
-        borderRadius: 12,
-        backgroundColor: t.surfaceAlt,
-        borderWidth: 1,
-        borderColor: t.line,
-        borderStyle: 'dashed',
+        borderRadius: 14,
+        backgroundColor: t.mint,
       }}
     >
       <Icon name="information-circle-outline" size={18} color={t.muted} />
-      <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted }}>
-        <Text style={{ fontWeight: '700' }}>Prototype only. </Text>
+      <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
+        <Text style={{ fontFamily: FONTS.bold }}>Prototype only. </Text>
         This is a design mock-up. No real accounts are created, no data is collected, and nothing you
-        enter is saved. All numbers shown are sample data.
+        enter is saved.
       </Text>
     </View>
   );
 }
 
-export function Avatar({ size = 36, onPress }) {
+export function Avatar({ size = 38, onPress }) {
   const t = useTheme();
   const { user } = useApp();
   const initial = (user?.name || '?').trim().charAt(0).toUpperCase();
@@ -278,94 +312,103 @@ export function Avatar({ size = 36, onPress }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: t.accent,
+        backgroundColor: t.primary,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text style={{ color: t.onAccent, fontWeight: '800', fontSize: size * 0.42 }}>{initial}</Text>
+      <Text style={{ color: t.onPrimary, fontFamily: FONTS.head, fontSize: size * 0.44 }}>{initial}</Text>
     </View>
   );
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Open profile" hitSlop={8}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Open profile"
+      hitSlop={8}
+      style={({ focused }) => [{ borderRadius: size }, focusRing(t, focused)]}
+    >
       {body}
     </Pressable>
   );
 }
 
-// Header bar shared by most navigation styles
-export function Header({ title, left, onProfile, brand, transparent }) {
+// The BalanceMe logo mark (sun, tilted stone, base stone), drawn from the logo kit's proportions
+export function BrandMark({ size = 72 }) {
+  const k = size / 150;
+  const box = (x, y, w, h, r, color) => ({
+    position: 'absolute',
+    left: x * k,
+    top: y * k,
+    width: w * k,
+    height: h * k,
+    borderRadius: r * k,
+    backgroundColor: color,
+  });
+  return (
+    <View style={{ width: size, height: size * (145 / 150) }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={box(53, 1, 44, 44, 22, BRAND.sun)} />
+      <View style={[box(24, 52, 100, 32, 9, BRAND.stone), { transform: [{ rotate: '-5deg' }] }]}>
+        <View style={box(11, 8, 78, 16, 5, BRAND.stoneInner)} />
+      </View>
+      <View style={box(2, 99, 146, 42, 21, BRAND.base)} />
+    </View>
+  );
+}
+
+export function Wordmark({ size = 22 }) {
+  return (
+    <Text accessibilityRole="header" accessibilityLabel="BalanceMe" style={{ fontFamily: FONTS.head, fontSize: size, color: BRAND.pine, letterSpacing: -0.3 }}>
+      Balance <Text style={{ color: BRAND.me }}>Me</Text>
+    </Text>
+  );
+}
+
+// Header: the brand on the main screens, or a back button and title on inner screens
+export function Header({ title, left, onProfile }) {
   const t = useTheme();
   return (
     <View
       style={{
-        height: 56,
+        height: 60,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 16,
-        backgroundColor: transparent ? 'transparent' : t.surface,
-        borderBottomWidth: transparent ? 0 : 1,
-        borderColor: t.line,
+        gap: 10,
+        paddingHorizontal: 20,
+        backgroundColor: t.bg,
       }}
     >
       {left}
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={{ flex: 1, fontSize: brand ? 21 : 18, fontWeight: '800', color: brand ? t.accent : t.text }}
-      >
-        {title}
-      </Text>
+      {title ? (
+        <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontSize: 19, fontFamily: FONTS.head, color: t.text }}>
+          {title}
+        </Text>
+      ) : (
+        <Row gap={8} style={{ flex: 1 }}>
+          <BrandMark size={28} />
+          <Wordmark size={21} />
+        </Row>
+      )}
       {onProfile && <Avatar onPress={onProfile} />}
     </View>
   );
 }
 
 export function HeaderButton({ icon, label, onPress }) {
+  const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={10}
-      style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}
+      style={({ focused }) => [
+        { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface, borderWidth: 1, borderColor: t.line },
+        focusRing(t, focused),
+      ]}
     >
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={20} />
     </Pressable>
   );
 }
-
-export function Logo({ size = 72 }) {
-  const t = useTheme();
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.32,
-        backgroundColor: t.accent,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Ionicons name="leaf" size={size * 0.5} color={t.onAccent} />
-      <View
-        style={{
-          position: 'absolute',
-          right: size * 0.14,
-          top: size * 0.14,
-          width: size * 0.16,
-          height: size * 0.16,
-          borderRadius: size,
-          backgroundColor: t.highlight,
-        }}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  iconBubble: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-});

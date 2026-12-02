@@ -1,90 +1,54 @@
-// Five visual directions. Each one is paired with a different navigation style in App.js.
-// Text/background pairs are chosen to meet WCAG AA contrast (4.5:1 for body text).
+// BalanceMe's single calm, cool look. Text/background pairs meet WCAG AA (4.5:1 for body text).
 
-export const THEMES = {
-  calm: {
-    name: 'Calm Mint',
-    vibe: 'Soft, fresh and reassuring',
-    dark: false,
-    bg: '#f3f7f5',
-    surface: '#ffffff',
-    surfaceAlt: '#e7f0ec',
-    text: '#14302a',
-    muted: '#526a64',
-    accent: '#1b7f67',
-    onAccent: '#ffffff',
-    accentSoft: '#d4ece3',
-    highlight: '#f2c94c',
-    line: '#d9e4df',
-    chartMuted: '#9fd0bf',
-    radius: 16,
-  },
-  dusk: {
-    name: 'Dusk',
-    vibe: 'Dark mode, cozy and low-glare',
-    dark: true,
-    bg: '#14121f',
-    surface: '#1f1c30',
-    surfaceAlt: '#2a2640',
-    text: '#f2f0fa',
-    muted: '#aba5c6',
-    accent: '#b39dff',
-    onAccent: '#16122a',
-    accentSoft: '#2f2754',
-    highlight: '#ffb4a2',
-    line: '#322d4c',
-    chartMuted: '#5d518f',
-    radius: 14,
-  },
-  sunrise: {
-    name: 'Sunrise',
-    vibe: 'Warm, upbeat and energizing',
-    dark: false,
-    bg: '#fff7f1',
-    surface: '#ffffff',
-    surfaceAlt: '#ffeadf',
-    text: '#2b1810',
-    muted: '#76574a',
-    accent: '#c2410c',
-    onAccent: '#ffffff',
-    accentSoft: '#ffe1d1',
-    highlight: '#ffd166',
-    line: '#f3dccf',
-    chartMuted: '#f4a582',
-    radius: 22,
-  },
-  bento: {
-    name: 'Bento Pop',
-    vibe: 'Playful bento-box tiles and bold color',
-    dark: false,
-    bg: '#f4f3ff',
-    surface: '#ffffff',
-    surfaceAlt: '#ebe9ff',
-    text: '#1b1938',
-    muted: '#57537d',
-    accent: '#5443d6',
-    onAccent: '#ffffff',
-    accentSoft: '#e1ddff',
-    highlight: '#c6f36b',
-    line: '#dedbf5',
-    chartMuted: '#aaa1f0',
-    radius: 24,
-  },
-  neon: {
-    name: 'Night Glow',
-    vibe: 'Deep navy with glowing accents',
-    dark: true,
-    bg: '#0b1020',
-    surface: '#141b33',
-    surfaceAlt: '#1c2545',
-    text: '#eef2ff',
-    muted: '#9ba7c9',
-    accent: '#3ee0b1',
-    onAccent: '#06261d',
-    accentSoft: '#123b3a',
-    highlight: '#ff7ac6',
-    line: '#253157',
-    chartMuted: '#2d6b66',
-    radius: 18,
-  },
+export const THEME = {
+  bg: '#f2f8f7', // cool mint white
+  surface: '#ffffff', // cards
+  mint: '#e4f2ee', // soft mint fill
+  primary: '#1f7a6c', // cool green: buttons, active tab
+  onPrimary: '#ffffff',
+  blue: '#2f6f9f', // calming blue: secondary buttons, links, charts
+  blueSoft: '#e3eff7', // soft blue fill
+  text: '#16403d', // deep pine, same as the logo
+  muted: '#4a6461',
+  line: '#d6e6e2',
+  error: '#b42318',
+  radius: 20,
+  shadow: '0px 6px 20px rgba(22, 64, 61, 0.07)',
 };
+
+// Colors from the logo kit, used only for the logo itself
+export const BRAND = {
+  sun: '#f2a65a',
+  stone: '#7fb89e',
+  stoneInner: '#e3f0e8',
+  base: '#1f5f5b',
+  pine: '#16403d',
+  me: '#c4621f',
+};
+
+// The user's "pop" accent. These are too light for text on white, so they are only used for
+// borders, indicators, progress bars, tinted chips and focus outlines (with pine text on top).
+export const POP_COLORS = [
+  { name: 'Peach', color: '#f2a65a' },
+  { name: 'Coral', color: '#ef7d6b' },
+  { name: 'Lavender', color: '#9a8cf2' },
+  { name: 'Sunshine', color: '#f2c94c' },
+];
+
+// Brand fonts (loaded in App.js): Fredoka for headings, Nunito for everything else
+export const FONTS = {
+  regular: 'Nunito_400Regular',
+  semibold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  heavy: 'Nunito_800ExtraBold',
+  head: 'Fredoka_600SemiBold',
+  headMedium: 'Fredoka_500Medium',
+};
+
+// Mix a hex color with white: amount 0 = white, 1 = the color
+export function tint(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c) => Math.round(255 - (255 - c) * amount);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(mix);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}

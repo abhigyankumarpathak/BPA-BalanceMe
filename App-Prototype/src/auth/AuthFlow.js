@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
-import { Button, Card, Chip, ChipRow, Disclaimer, Field, Icon, IconBubble, Logo, MoodPicker, Row, Screen, T } from '../ui';
+import { FONTS } from '../themes';
+import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, Icon, IconBubble, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 
 const isEmail = (e) => /^\S+@\S+\.\S+$/.test(e.trim());
@@ -35,10 +36,13 @@ function Shell({ children, onBack }) {
           onPress={onBack}
           accessibilityRole="button"
           accessibilityLabel="Back"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 16, paddingBottom: 0 }}
+          style={({ focused }) => [
+            { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, marginTop: 8, borderRadius: 12 },
+            focusRing(t, focused),
+          ]}
         >
-          <Icon name="chevron-back" size={20} color={t.accent} />
-          <Text style={{ color: t.accent, fontWeight: '700', fontSize: 16 }}>Back</Text>
+          <Icon name="chevron-back" size={20} color={t.blue} />
+          <Text style={{ color: t.blue, fontFamily: FONTS.bold, fontSize: 16 }}>Back</Text>
         </Pressable>
       )}
       <Screen style={{ paddingBottom: insets.bottom + 32, gap: 18 }}>{children}</Screen>
@@ -46,45 +50,54 @@ function Shell({ children, onBack }) {
   );
 }
 
+// Inline text link in the calming blue
+function Link({ children, onPress }) {
+  const t = useTheme();
+  return (
+    <Text onPress={onPress} accessibilityRole="link" style={{ color: t.blue, fontFamily: FONTS.bold }}>
+      {children}
+    </Text>
+  );
+}
+
 function Welcome({ go }) {
   const t = useTheme();
-  const { exitOption } = useApp();
+  const { setUser } = useApp();
   return (
     <Shell>
-      <Pressable onPress={exitOption} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-        <T variant="small" style={{ fontWeight: '700' }}>‹ Design options</T>
-      </Pressable>
-      <View style={{ alignItems: 'center', gap: 12, marginTop: 12 }}>
-        <Logo size={88} />
-        <T variant="title" style={{ fontSize: 34 }}>BalanceMe</T>
-        <T variant="h2" style={{ color: t.accent, textAlign: 'center' }}>Your screen, your balance.</T>
-        <T variant="muted" style={{ textAlign: 'center' }}>
-          Understand your screen time, set goals that fit your life, and feel better about the time you
-          spend online. No shame, no strict limits.
+      <View style={{ alignItems: 'center', gap: 14, marginTop: 28 }}>
+        <View style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: t.mint, alignItems: 'center', justifyContent: 'center' }}>
+          <BrandMark size={76} />
+        </View>
+        <Wordmark size={38} />
+        <T variant="h2" style={{ color: t.primary, fontFamily: FONTS.heavy, fontSize: 18 }}>Less screen. More you.</T>
+        <T variant="muted" style={{ textAlign: 'center', maxWidth: 320 }}>
+          Understand your screen time, set goals that fit your life and feel better offline. No shame,
+          no strict limits.
         </T>
       </View>
       <Card>
         {[
-          ['bar-chart-outline', 'See where your time really goes'],
-          ['flag-outline', 'Set flexible goals that fit your life'],
-          ['happy-outline', 'Check in with how you feel'],
-          ['notifications-outline', 'Get kind nudges, not guilt trips'],
-        ].map(([icon, label]) => (
+          ['bar-chart-outline', 'See where your time really goes', 'mint'],
+          ['flag-outline', 'Set flexible goals that fit your life', 'blue'],
+          ['happy-outline', 'Check in with how you feel', 'mint'],
+          ['notifications-outline', 'Get kind nudges, not guilt trips', 'blue'],
+        ].map(([icon, label, tone]) => (
           <Row key={label}>
-            <IconBubble name={icon} tone="soft" />
-            <T style={{ flex: 1, fontWeight: '600' }}>{label}</T>
+            <IconBubble name={icon} tone={tone} />
+            <T weight="semibold" style={{ flex: 1 }}>{label}</T>
           </Row>
         ))}
       </Card>
       <Button title="Create an account" onPress={() => go('signup')} />
       <Button title="I already have an account" variant="secondary" onPress={() => go('login')} />
+      <Button title="Skip login and look around" variant="ghost" icon="arrow-forward" onPress={() => setUser(DEMO_USER)} />
       <Disclaimer />
     </Shell>
   );
 }
 
 function Login({ go }) {
-  const t = useTheme();
   const { setUser } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,19 +123,15 @@ function Login({ go }) {
       </View>
       <Field label="Email" value={email} onChangeText={setEmail} error={errors.email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@example.com" />
       <Field label="Password" value={password} onChangeText={setPassword} error={errors.password} secureTextEntry placeholder="Your password" />
-      <Pressable onPress={() => setResetMsg(true)} accessibilityRole="button" style={{ alignSelf: 'flex-end' }}>
-        <T style={{ color: t.accent, fontWeight: '700' }}>Forgot password?</T>
-      </Pressable>
-      {resetMsg && (
-        <T variant="small">In the real app, we would email you a link to reset your password.</T>
-      )}
+      <T style={{ alignSelf: 'flex-end' }}>
+        <Link onPress={() => setResetMsg(true)}>Forgot password?</Link>
+      </T>
+      {resetMsg && <T variant="small">In the real app, we would email you a link to reset your password.</T>}
       <Button title="Log in" onPress={submit} />
       <Button title="Use demo account" variant="secondary" icon="person-outline" onPress={() => setUser(DEMO_USER)} />
-      <Pressable onPress={() => go('signup')} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-        <T variant="muted">
-          New here? <Text style={{ color: t.accent, fontWeight: '700' }}>Create an account</Text>
-        </T>
-      </Pressable>
+      <T variant="muted" style={{ textAlign: 'center' }}>
+        New here? <Link onPress={() => go('signup')}>Create an account</Link>
+      </T>
       <Disclaimer />
     </Shell>
   );
@@ -149,6 +158,18 @@ function SignUp({ go, onDone }) {
     if (!Object.keys(e).length) onDone({ name: name.trim(), email: email.trim() });
   };
 
+  const docLink = (key, label) => (
+    <Text
+      style={{ color: t.blue, fontFamily: FONTS.bold, textDecorationLine: 'underline' }}
+      onPress={(e) => {
+        e?.stopPropagation?.();
+        setDoc(key);
+      }}
+    >
+      {label}
+    </Text>
+  );
+
   return (
     <Shell onBack={() => go('welcome')}>
       <View style={{ gap: 4 }}>
@@ -166,33 +187,28 @@ function SignUp({ go, onDone }) {
           accessibilityLabel="I agree to the Terms of Use and Privacy Policy"
           accessibilityState={{ checked: agree }}
           hitSlop={12}
-          style={{
-            width: 28,
-            height: 28,
-            borderRadius: 8,
-            borderWidth: 2,
-            borderColor: errors.agree && !agree ? '#d93a3a' : t.accent,
-            backgroundColor: agree ? t.accent : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={({ focused }) => [
+            {
+              width: 28,
+              height: 28,
+              borderRadius: 8,
+              borderWidth: 2,
+              borderColor: errors.agree && !agree ? t.error : t.primary,
+              backgroundColor: agree ? t.primary : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+            },
+            focusRing(t, focused),
+          ]}
         >
-          {agree && <Text style={{ color: t.onAccent, fontSize: 17, fontWeight: '900', lineHeight: 20 }}>✓</Text>}
+          {agree && <Icon name="checkmark" size={18} color={t.onPrimary} />}
         </Pressable>
-        <Text style={{ flex: 1, fontSize: 15, lineHeight: 21, color: t.text }} onPress={() => setAgree(!agree)}>
-          I agree to the{' '}
-          <Text style={{ color: t.accent, fontWeight: '700', textDecorationLine: 'underline' }} onPress={(e) => { e?.stopPropagation?.(); setDoc('terms'); }}>
-            Terms of Use
-          </Text>{' '}
-          and{' '}
-          <Text style={{ color: t.accent, fontWeight: '700', textDecorationLine: 'underline' }} onPress={(e) => { e?.stopPropagation?.(); setDoc('privacy'); }}>
-            Privacy Policy
-          </Text>
-          .
+        <Text style={{ flex: 1, fontSize: 15, lineHeight: 21, color: t.text, fontFamily: FONTS.regular }} onPress={() => setAgree(!agree)}>
+          I agree to the {docLink('terms', 'Terms of Use')} and {docLink('privacy', 'Privacy Policy')}.
         </Text>
       </View>
       {doc && (
-        <Card tone="alt">
+        <Card tone="mint">
           <T variant="h2">{doc === 'terms' ? 'Terms of Use' : 'Privacy Policy'} (sample)</T>
           {(doc === 'terms' ? TERMS : PRIVACY).map((line) => (
             <T key={line} variant="muted">• {line}</T>
@@ -208,13 +224,11 @@ function SignUp({ go, onDone }) {
           />
         </Card>
       )}
-      {errors.agree && <T variant="small" style={{ color: t.dark ? '#ff9b9b' : '#b42318' }}>{errors.agree}</T>}
+      {errors.agree && <T variant="small" weight="semibold" style={{ color: t.error }}>{errors.agree}</T>}
       <Button title="Create account" onPress={submit} />
-      <Pressable onPress={() => go('login')} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-        <T variant="muted">
-          Already have an account? <Text style={{ color: t.accent, fontWeight: '700' }}>Log in</Text>
-        </T>
-      </Pressable>
+      <T variant="muted" style={{ textAlign: 'center' }}>
+        Already have an account? <Link onPress={() => go('login')}>Log in</Link>
+      </T>
       <Disclaimer />
     </Shell>
   );
@@ -244,7 +258,7 @@ function Onboarding({ pending, go }) {
     },
     {
       title: 'Pick a daily screen time goal',
-      sub: "This is a starting point, not a rule. You can change it anytime.",
+      sub: 'This is a starting point, not a rule. You can change it anytime.',
       body: (
         <ChipRow>
           {LIMITS.map((m) => (
@@ -269,9 +283,10 @@ function Onboarding({ pending, go }) {
 
   return (
     <Shell onBack={() => (step ? setStep(step - 1) : go('signup'))}>
+      {/* Step progress in the pop color */}
       <Row gap={6}>
         {steps.map((_, i) => (
-          <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? t.accent : t.surfaceAlt }} />
+          <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? t.pop : t.mint }} />
         ))}
       </Row>
       <T variant="label">Step {step + 1} of {steps.length}</T>

@@ -1,23 +1,22 @@
-// Option 1: classic bottom tab bar
+// Main navigation: a calm bottom tab bar with the five sections
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../state';
-import { Header, Icon, PadContext } from '../ui';
+import { FONTS } from '../themes';
+import { focusRing, Header, Icon } from '../ui';
 import { TABS } from '../screens';
+import SectionScreen from '../screens/SectionScreen';
 
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
-  const { Component } = TABS[active];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-      <Header title={TABS[active].title} onProfile={onProfile} />
-      <PadContext.Provider value={32}>
-        <Component />
-      </PadContext.Provider>
+      <Header onProfile={onProfile} />
+      <SectionScreen key={active} index={active} />
       <View
         accessibilityRole="tablist"
         style={{
@@ -25,8 +24,8 @@ export default function BottomTabs({ onProfile }) {
           backgroundColor: t.surface,
           borderTopWidth: 1,
           borderColor: t.line,
-          paddingTop: 8,
-          paddingBottom: insets.bottom + 8,
+          paddingBottom: insets.bottom + 6,
+          boxShadow: '0px -4px 20px rgba(22, 64, 61, 0.05)',
         }}
       >
         {TABS.map((tab, i) => {
@@ -38,12 +37,20 @@ export default function BottomTabs({ onProfile }) {
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={tab.title}
-              style={{ flex: 1, alignItems: 'center', gap: 3, minHeight: 44 }}
+              style={({ focused }) => [
+                { flex: 1, alignItems: 'center', gap: 4, minHeight: 56, paddingTop: 0 },
+                focusRing(t, focused),
+              ]}
             >
-              <View style={{ paddingHorizontal: 16, paddingVertical: 4, borderRadius: 999, backgroundColor: on ? t.accentSoft : 'transparent' }}>
-                <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.accent : t.muted} />
-              </View>
-              <Text style={{ fontSize: 11, fontWeight: on ? '800' : '600', color: on ? t.accent : t.muted }}>{tab.short}</Text>
+              {/* Active-tab indicator in the user's pop color */}
+              <View style={{ width: 28, height: 3, borderRadius: 2, backgroundColor: on ? t.pop : 'transparent', marginBottom: 5 }} />
+              <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: 11, fontFamily: on ? FONTS.heavy : FONTS.semibold, color: on ? t.primary : t.muted }}
+              >
+                {tab.short}
+              </Text>
             </Pressable>
           );
         })}

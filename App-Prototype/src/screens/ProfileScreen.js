@@ -1,17 +1,66 @@
 // Profile and settings (opened from the avatar in the header)
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
-import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, Header, HeaderButton, Screen, T, ToggleRow } from '../ui';
+import { FONTS, POP_COLORS } from '../themes';
+import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, focusRing, Header, HeaderButton, Icon, PopChip, Progress, Row, Screen, T, ToggleRow } from '../ui';
 import { FOCUS_AREAS, fmt } from '../mockData';
 
 const LIMITS = [120, 180, 210, 240, 300];
 
+function PopColorPicker() {
+  const t = useTheme();
+  return (
+    <Card>
+      <T variant="h2">Pop color</T>
+      <T variant="muted">Pick the accent that makes BalanceMe feel like yours. It shows up on highlights, progress and the active tab.</T>
+      <Row style={{ justifyContent: 'space-between' }} gap={8} accessibilityRole="radiogroup">
+        {POP_COLORS.map((p) => {
+          const on = p.color === t.pop;
+          return (
+            <Pressable
+              key={p.name}
+              onPress={() => t.setPop(p.color)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={`${p.name} pop color`}
+              style={({ focused }) => [{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 16 }, focusRing(t, focused)]}
+            >
+              <View
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 26,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 3,
+                  borderColor: on ? t.text : 'transparent',
+                  padding: 3,
+                }}
+              >
+                <View style={{ flex: 1, alignSelf: 'stretch', borderRadius: 26, backgroundColor: p.color, alignItems: 'center', justifyContent: 'center' }}>
+                  {on && <Icon name="checkmark" size={20} color={t.text} />}
+                </View>
+              </View>
+              <Text style={{ fontSize: 12, fontFamily: on ? FONTS.heavy : FONTS.semibold, color: on ? t.text : t.muted }}>{p.name}</Text>
+            </Pressable>
+          );
+        })}
+      </Row>
+      <View style={{ gap: 10, padding: 14, borderRadius: 16, backgroundColor: t.bg }}>
+        <T variant="label">Preview</T>
+        <PopChip label="Highlight" icon="star" />
+        <Progress value={0.65} />
+      </View>
+    </Card>
+  );
+}
+
 export default function ProfileScreen({ onClose }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { user, dailyLimit, setDailyLimit, focusAreas, setFocusAreas, signOut, exitOption } = useApp();
+  const { user, dailyLimit, setDailyLimit, focusAreas, setFocusAreas, signOut } = useApp();
   const [summary, setSummary] = useState(true);
   const [share, setShare] = useState(false);
   const [motion, setMotion] = useState(false);
@@ -28,6 +77,8 @@ export default function ProfileScreen({ onClose }) {
           <T variant="title">{user?.name}</T>
           <T variant="muted">{user?.email}</T>
         </View>
+
+        <PopColorPicker />
 
         <Card>
           <T variant="h2">Daily screen time goal</T>
@@ -57,7 +108,6 @@ export default function ProfileScreen({ onClose }) {
 
         <Disclaimer />
         <Button title="Sign out" variant="secondary" icon="log-out-outline" onPress={signOut} />
-        <Button title="Back to design options" variant="ghost" icon="apps-outline" onPress={exitOption} />
       </Screen>
     </View>
   );

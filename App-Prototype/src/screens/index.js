@@ -1,14 +1,38 @@
-import OverviewScreen from './OverviewScreen';
-import GoalsScreen from './GoalsScreen';
-import NudgesScreen from './NudgesScreen';
-import FocusScreen from './FocusScreen';
-import InsightsScreen from './InsightsScreen';
-
-// The five required screens, in the order every navigation style shows them
+// The five required sections, in tab order. Each is a placeholder until its features are built.
 export const TABS = [
-  { key: 'overview', short: 'Today', title: 'Screen Time', icon: 'time', Component: OverviewScreen },
-  { key: 'goals', short: 'Goals', title: 'Goals', icon: 'flag', Component: GoalsScreen },
-  { key: 'nudges', short: 'Nudges', title: 'Reminders & Nudges', icon: 'notifications', Component: NudgesScreen },
-  { key: 'focus', short: 'Focus', title: 'Focus Mode', icon: 'timer', Component: FocusScreen },
-  { key: 'insights', short: 'Reflect', title: 'Reflection & Insights', icon: 'sparkles', Component: InsightsScreen },
+  {
+    key: 'screen-time',
+    short: 'Screen Time',
+    title: 'Screen Time',
+    desc: 'See where your time goes each day, without judgment.',
+    icon: 'time',
+  },
+  {
+    key: 'goals',
+    short: 'Goals',
+    title: 'Goals',
+    desc: 'Set flexible goals that fit your life.',
+    icon: 'flag',
+  },
+  {
+    key: 'nudges',
+    short: 'Nudges',
+    title: 'Reminders & Nudges',
+    desc: 'Kind reminders that help you pause, not guilt trips.',
+    icon: 'notifications',
+  },
+  {
+    key: 'focus',
+    short: 'Focus',
+    title: 'Focus Mode',
+    desc: 'Quiet the noise and give one thing your full attention.',
+    icon: 'timer',
+  },
+  {
+    key: 'reflection',
+    short: 'Reflection',
+    title: 'Reflection & Insights',
+    desc: 'Check in with your mood and see what you are learning.',
+    icon: 'sparkles',
+  },
 ];
