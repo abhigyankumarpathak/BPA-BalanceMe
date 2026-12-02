@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../state';
-import { FONTS } from '../themes';
+import { FONTS, tint } from '../themes';
 import { focusRing, Header, Icon } from '../ui';
 import { TABS } from '../screens';
 import SectionScreen from '../screens/SectionScreen';
@@ -44,7 +44,9 @@ export default function BottomTabs({ onProfile }) {
             >
               {/* Active-tab indicator in the user's pop color */}
               <View style={{ width: 28, height: 3, borderRadius: 2, backgroundColor: on ? t.pop : 'transparent', marginBottom: 5 }} />
-              <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
+              <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: on ? tint(t.pop, 0.3) : 'transparent' }}>
+                <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
+              </View>
               <Text
                 numberOfLines={1}
                 style={{ fontSize: 11, fontFamily: on ? FONTS.heavy : FONTS.semibold, color: on ? t.primary : t.muted }}

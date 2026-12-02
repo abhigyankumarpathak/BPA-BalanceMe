@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
-import { FONTS } from '../themes';
+import { FONTS, tint } from '../themes';
 import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, Icon, IconBubble, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 
@@ -66,7 +66,7 @@ function Welcome({ go }) {
   return (
     <Shell>
       <View style={{ alignItems: 'center', gap: 14, marginTop: 28 }}>
-        <View style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: t.mint, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: t.mint, borderWidth: 3, borderColor: tint(t.pop, 0.55), alignItems: 'center', justifyContent: 'center' }}>
           <BrandMark size={76} />
         </View>
         <Wordmark size={38} />

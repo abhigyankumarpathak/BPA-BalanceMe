@@ -302,22 +302,26 @@ export function Disclaimer() {
   );
 }
 
-export function Avatar({ size = 38, onPress }) {
+export function Avatar({ size = 34, onPress }) {
   const t = useTheme();
   const { user } = useApp();
   const initial = (user?.name || '?').trim().charAt(0).toUpperCase();
+  const ring = Math.max(2, Math.round(size / 26));
+  // Thin pop-color ring around the avatar
   const body = (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: t.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color: t.onPrimary, fontFamily: FONTS.head, fontSize: size * 0.44 }}>{initial}</Text>
+    <View style={{ padding: ring, borderRadius: size, borderWidth: ring, borderColor: t.pop }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: t.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text style={{ color: t.onPrimary, fontFamily: FONTS.head, fontSize: size * 0.44 }}>{initial}</Text>
+      </View>
     </View>
   );
   if (!onPress) return body;
