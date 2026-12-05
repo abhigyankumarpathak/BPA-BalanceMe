@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ConvexProvider } from 'convex/react';
-import { convex } from './src/convex';
+import { useConvexAuth, useQuery } from 'convex/react';
+import { ConvexAuthProvider } from '@convex-dev/auth/react';
+import { api } from './convex/_generated/api';
+import { authStorage, convex } from './src/convex';
 import { useFonts, Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { AppProvider, ThemeContext, useApp } from './src/state';
@@ -32,9 +34,26 @@ function MainApp() {
   );
 }
 
+// Fallback display name for accounts that never finished onboarding
+const nameFromEmail = (email) => {
+  const name = (email || '').split('@')[0].replace(/[^a-z]/gi, '') || 'Friend';
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
 function Root() {
-  const { user } = useApp();
-  return user ? <MainApp /> : <AuthFlow />;
+  const { user, setUser, onboarding } = useApp();
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const me = useQuery(api.users.me, isAuthenticated ? {} : 'skip');
+
+  // Signed in (just now, or remembered from last time): load the account into the app
+  useEffect(() => {
+    if (!user && !onboarding && me) setUser({ name: me.name || nameFromEmail(me.email), email: me.email });
+  }, [user, onboarding, me, setUser]);
+
+  if (user) return <MainApp />;
+  // Still checking for a remembered login
+  if (!onboarding && (isLoading || (isAuthenticated && me === undefined))) return null;
+  return <AuthFlow />;
 }
 
 export default function App() {
@@ -54,7 +73,15 @@ export default function App() {
   const framed = isWeb && width > 500;
 
   return (
-    <ConvexProvider client={convex}>
+    <ConvexAuthProvider
+      client={convex}
+      storage={authStorage}
+      api={{
+        refreshSession: api.auth.refreshSession,
+        signOut: api.auth.signOut,
+        isAuthenticated: api.auth.isAuthenticated,
+      }}
+    >
     <SafeAreaProvider>
       <View style={[styles.outer, framed && { backgroundColor: '#dbe9e5' }]}>
         {framed && (
@@ -78,7 +105,7 @@ export default function App() {
         </View>
       </View>
     </SafeAreaProvider>
-    </ConvexProvider>
+    </ConvexAuthProvider>
   );
 }
 

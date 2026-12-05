@@ -1,13 +1,46 @@
-// Welcome, sign up, log in and onboarding. All mock: any valid-looking input is accepted.
+// Welcome, sign up, log in and onboarding. Accounts are saved in Convex; the demo account stays local.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMutation } from 'convex/react';
+import {
+  useSignInWithUsernamePassword,
+  useSignUpWithUsernamePassword,
+} from '@convex-dev/auth/methods/username-password/react';
+import { api } from '../../convex/_generated/api';
 import { useApp, useTheme } from '../state';
 import { FONTS, tint } from '../themes';
 import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 
 const isEmail = (e) => /^\S+@\S+\.\S+$/.test(e.trim());
+// The email is the account's username, so the same address always finds the same account
+const cleanEmail = (e) => e.trim().toLowerCase();
+const MIN_PASSWORD = 10;
+
+// Turns the backend's error codes into friendly messages, keyed by the field they belong to
+function accountError(userError) {
+  switch (userError?.error) {
+    case 'USER_NOT_FOUND':
+      return { email: 'No account uses this email yet. Create one instead?' };
+    case 'USERNAME_TAKEN':
+      return { email: 'An account with this email already exists. Log in instead?' };
+    case 'INVALID_CREDENTIALS':
+      return { password: "That password isn't right. Try again." };
+    case 'PASSWORD_TOO_SHORT':
+      return { password: `Use at least ${MIN_PASSWORD} characters.` };
+    case 'PASSWORD_TOO_LONG':
+      return { password: 'That password is too long.' };
+    case 'PASSWORD_TOO_COMMON':
+      return { password: 'That password is too common. Try something more unique.' };
+    case 'PASSWORD_HAS_SURROUNDING_WHITESPACE':
+      return { password: 'Remove the spaces at the start or end of your password.' };
+    case 'RATE_LIMITED':
+      return { password: 'Too many tries. Wait a minute, then try again.' };
+    default:
+      return { password: "We couldn't reach BalanceMe. Check your connection and try again." };
+  }
+}
 
 // Sample legal text for the prototype
 const TERMS = [
@@ -111,20 +144,21 @@ function Welcome({ go }) {
 
 function Login({ go }) {
   const { setUser } = useApp();
+  const { signIn, pending } = useSignInWithUsernamePassword(api.auth);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [resetMsg, setResetMsg] = useState(false);
 
-  const submit = () => {
+  // On success the app loads the account and moves on by itself (see Root in App.js)
+  const submit = async () => {
     const e = {};
     if (!isEmail(email)) e.email = 'Enter a valid email address.';
     if (!password) e.password = 'Enter your password.';
     setErrors(e);
-    if (!Object.keys(e).length) {
-      const name = email.split('@')[0].replace(/[^a-z]/gi, '') || 'Friend';
-      setUser({ name: name.charAt(0).toUpperCase() + name.slice(1), email: email.trim() });
-    }
+    if (Object.keys(e).length) return;
+    const result = await signIn({ username: cleanEmail(email), password });
+    if (result.status !== 'complete') setErrors(accountError(result.userError));
   };
 
   return (
@@ -139,7 +173,7 @@ function Login({ go }) {
         <Link onPress={() => setResetMsg(true)}>Forgot password?</Link>
       </T>
       {resetMsg && <T variant="small">In the real app, we would email you a link to reset your password.</T>}
-      <Button title="Log in" onPress={submit} />
+      <Button title={pending ? 'Logging in…' : 'Log in'} onPress={submit} disabled={pending} />
       <Button title="Use demo account" variant="secondary" icon="person-outline" onPress={() => setUser(DEMO_USER)} />
       <T variant="muted" style={{ textAlign: 'center' }}>
         New here? <Link onPress={() => go('signup')}>Create an account</Link>
@@ -151,6 +185,8 @@ function Login({ go }) {
 
 function SignUp({ go, onDone }) {
   const t = useTheme();
+  const { setOnboarding } = useApp();
+  const { signUp, pending } = useSignUpWithUsernamePassword(api.auth);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -159,15 +195,24 @@ function SignUp({ go, onDone }) {
   const [doc, setDoc] = useState(null);
   const [errors, setErrors] = useState({});
 
-  const submit = () => {
+  const submit = async () => {
     const e = {};
     if (!name.trim()) e.name = 'Tell us what to call you.';
     if (!isEmail(email)) e.email = 'Enter a valid email address.';
-    if (password.length < 8) e.password = 'Use at least 8 characters.';
+    if (password.length < MIN_PASSWORD) e.password = `Use at least ${MIN_PASSWORD} characters.`;
     if (confirm !== password) e.confirm = "Passwords don't match.";
     if (!agree) e.agree = 'Please agree to continue.';
     setErrors(e);
-    if (!Object.keys(e).length) onDone({ name: name.trim(), email: email.trim() });
+    if (Object.keys(e).length) return;
+    // Flag onboarding first, so the new login doesn't skip straight past it
+    setOnboarding(true);
+    const result = await signUp({ username: cleanEmail(email), password });
+    if (result.status === 'complete') {
+      onDone({ name: name.trim(), email: cleanEmail(email) });
+    } else {
+      setOnboarding(false);
+      setErrors(accountError(result.userError));
+    }
   };
 
   const docLink = (key, label) => (
@@ -190,7 +235,7 @@ function SignUp({ go, onDone }) {
       </View>
       <Field label="First name" value={name} onChangeText={setName} error={errors.name} placeholder="Jordan" autoComplete="given-name" />
       <Field label="Email" value={email} onChangeText={setEmail} error={errors.email} keyboardType="email-address" autoCapitalize="none" placeholder="you@example.com" />
-      <Field label="Password" value={password} onChangeText={setPassword} error={errors.password} secureTextEntry placeholder="At least 8 characters" />
+      <Field label="Password" value={password} onChangeText={setPassword} error={errors.password} secureTextEntry placeholder={`At least ${MIN_PASSWORD} characters`} />
       <Field label="Confirm password" value={confirm} onChangeText={setConfirm} error={errors.confirm} secureTextEntry placeholder="Type it again" />
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
         <Pressable
@@ -237,7 +282,7 @@ function SignUp({ go, onDone }) {
         </Card>
       )}
       {errors.agree && <T variant="small" weight="semibold" style={{ color: t.error }}>{errors.agree}</T>}
-      <Button title="Create account" onPress={submit} />
+      <Button title={pending ? 'Creating account…' : 'Create account'} onPress={submit} disabled={pending} />
       <T variant="muted" style={{ textAlign: 'center' }}>
         Already have an account? <Link onPress={() => go('login')}>Log in</Link>
       </T>
@@ -250,8 +295,19 @@ const LIMITS = [120, 180, 210, 240, 300];
 
 function Onboarding({ pending, go }) {
   const t = useTheme();
-  const { setUser, focusAreas, setFocusAreas, dailyLimit, setDailyLimit, mood, setMood } = useApp();
+  const { setUser, setOnboarding, focusAreas, setFocusAreas, dailyLimit, setDailyLimit, mood, setMood } = useApp();
+  const saveName = useMutation(api.users.setName);
   const [step, setStep] = useState(0);
+
+  const finish = async () => {
+    try {
+      await saveName({ name: pending.name });
+    } catch {
+      // Not fatal: the account still works, and the name falls back to the email
+    }
+    setUser(pending);
+    setOnboarding(false);
+  };
 
   const toggleArea = (a) =>
     setFocusAreas((as) => (as.includes(a) ? as.filter((x) => x !== a) : [...as, a]));
@@ -294,7 +350,8 @@ function Onboarding({ pending, go }) {
   const last = step === steps.length - 1;
 
   return (
-    <Shell onBack={() => (step ? setStep(step - 1) : go('signup'))}>
+    // No way back to sign-up from the first step: the account already exists by then
+    <Shell onBack={step ? () => setStep(step - 1) : undefined}>
       {/* Step progress in the pop color */}
       <Row gap={6}>
         {steps.map((_, i) => (
@@ -310,7 +367,7 @@ function Onboarding({ pending, go }) {
       <Button
         title={last ? 'Start using BalanceMe' : 'Next'}
         icon={last ? 'leaf' : 'arrow-forward'}
-        onPress={() => (last ? setUser(pending) : setStep(step + 1))}
+        onPress={() => (last ? finish() : setStep(step + 1))}
       />
     </Shell>
   );

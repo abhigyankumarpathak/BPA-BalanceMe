@@ -1,0 +1,34 @@
+import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { components } from "./_generated/api";
+
+// Runs once when someone creates an account.
+export const createUserPassword = internalMutation({
+  args: { method: v.object({ name: v.literal("usernamePassword"), profile: v.any() }) },
+  returns: v.id("users"),
+  handler: async (ctx) => ctx.db.insert("users", {}),
+});
+
+// The signed-in user's name and email, or null when signed out.
+export const me = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    const user = await ctx.db.get(userId);
+    if (user === null) return null;
+    const email = await ctx.runQuery(components.authUsername.public.getUsername, { userId });
+    return { name: user.name ?? null, email };
+  },
+});
+
+export const setName = mutation({
+  args: { name: v.string() },
+  handler: async (ctx, { name }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) throw new Error("Not signed in");
+    const trimmed = name.trim().slice(0, 50);
+    if (trimmed) await ctx.db.patch(userId, { name: trimmed });
+  },
+});
