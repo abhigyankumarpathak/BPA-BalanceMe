@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ConvexProvider } from 'convex/react';
+import { convex } from './src/convex';
 import { useFonts, Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { AppProvider, ThemeContext, useApp } from './src/state';
@@ -52,6 +54,7 @@ export default function App() {
   const framed = isWeb && width > 500;
 
   return (
+    <ConvexProvider client={convex}>
     <SafeAreaProvider>
       <View style={[styles.outer, framed && { backgroundColor: '#dbe9e5' }]}>
         {framed && (
@@ -75,6 +78,7 @@ export default function App() {
         </View>
       </View>
     </SafeAreaProvider>
+    </ConvexProvider>
   );
 }
 
