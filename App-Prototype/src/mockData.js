@@ -104,5 +104,31 @@ export function makeDemoData() {
     return { date, startedAt, plannedMinutes, actualMinutes, sound, completed: actualMinutes === plannedMinutes };
   });
 
-  return { settings, screenLogs, moods, goals, goalCheckins, focusSessions };
+  // Offline wins: the days with 30 minutes or more match the offline goal's check-ins above
+  const WINS = {
+    1: [['Take a quick walk outside', 'active', 10], ['Read a chapter of your book', 'reading', 20], ['Stretch for five minutes', 'active', 5, 'nudge']],
+    3: [['Call someone you miss', 'social', 10], ['Play a card or board game', 'social', 20]],
+    5: [['Help make dinner', 'social', 20], ['Take a quick walk outside', 'active', 10]],
+    6: [['Dance to one song', 'active', 3, 'nudge']],
+    8: [['Read a chapter of your book', 'reading', 20], ['Practice an instrument', 'creative', 15]],
+    10: [['Play a card or board game', 'social', 20], ['Doodle for five minutes', 'creative', 5], ['Write three lines in a journal', 'creative', 5]],
+    12: [['Take a quick walk outside', 'active', 10], ['Help make dinner', 'social', 20]],
+    13: [['Practice an instrument', 'creative', 15], ['Read an article you saved', 'reading', 10], ['Doodle for five minutes', 'creative', 5]],
+  };
+  const offlineWins = Object.entries(WINS).flatMap(([ago, list]) =>
+    list.map(([title, category, minutes, source = 'swap']) => ({ date: addDays(today, -ago), title, category, minutes, source })),
+  );
+  settings.favoriteSwaps = ['Dance to one song'];
+
+  // Recent scroll check-ins: [days ago, time, response, swap]
+  const at = (ago, time) => new Date(`${addDays(today, -ago)}T${time}:00`).getTime();
+  const nudgeEvents = [
+    [1, '21:40', 'swap', 'Stretch for five minutes'],
+    [2, '16:15', 'snooze'],
+    [3, '20:02', 'good'],
+    [4, '22:30', 'dismissed'],
+    [6, '19:10', 'swap', 'Dance to one song'],
+  ].map(([ago, time, response, swapTitle]) => ({ at: at(ago, time), kind: 'longScroll', response, swapTitle }));
+
+  return { settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents };
 }

@@ -1,4 +1,4 @@
-// The five required sections, in tab order. Each is a placeholder until its features are built.
+// The five required sections, in tab order
 export const TABS = [
   {
     key: 'screen-time',

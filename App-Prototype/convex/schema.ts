@@ -79,4 +79,31 @@ export default defineSchema({
     completed: v.boolean(),
     roomKey: v.optional(v.string()),
   }).index("by_user_date", ["userId", "date"]),
+
+  // Swap ideas the user added (the built-in ones live in options.ts)
+  swapIdeas: defineTable({
+    userId: v.id("users"),
+    title: v.string(),
+    category: v.union(v.literal("reading"), v.literal("creative"), v.literal("social"), v.literal("active")),
+    minutes: v.number(),
+  }).index("by_user", ["userId"]),
+
+  // Every time someone did a swap instead of scrolling
+  offlineWins: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    title: v.string(),
+    category: v.union(v.literal("reading"), v.literal("creative"), v.literal("social"), v.literal("active")),
+    minutes: v.number(),
+    source: v.union(v.literal("swap"), v.literal("nudge")),
+  }).index("by_user_date", ["userId", "date"]),
+
+  // Scroll check-ins and how the user answered them
+  nudgeEvents: defineTable({
+    userId: v.id("users"),
+    at: v.number(),
+    kind: v.union(v.literal("longScroll"), v.literal("usualTime"), v.literal("bedtime")),
+    response: v.union(v.literal("swap"), v.literal("snooze"), v.literal("good"), v.literal("dismissed")),
+    swapTitle: v.optional(v.string()),
+  }).index("by_user_at", ["userId", "at"]),
 });

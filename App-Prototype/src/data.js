@@ -1,7 +1,7 @@
 // Reading and saving the user's logs. Signed-in accounts use Convex; the demo uses its sample data.
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
-import { isOverPlan, stonesFor, STONE_UNLOCKS } from '../convex/options';
+import { BUILT_IN_SWAPS, isOverPlan, OFFLINE_GOAL_MINUTES, stonesFor, STONE_UNLOCKS } from '../convex/options';
 import { online, useApp } from './state';
 
 const byDate = (rows) => Object.fromEntries(rows.map((r) => [r.date, r]));
@@ -233,5 +233,103 @@ export function useSaveFocusSession() {
       return result;
     }
     return online(() => saveRemote(row));
+  };
+}
+
+// ---- Swap ideas and offline wins ----
+
+const BUILT_INS = BUILT_IN_SWAPS.map(([title, category, minutes]) => ({ title, category, minutes, builtIn: true }));
+
+// Built-in ideas plus the user's own. undefined while loading.
+export function useSwapIdeas() {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.swaps.listMine, live ? {} : 'skip');
+  if (isDemo) return [...BUILT_INS, ...demo.swapIdeas];
+  if (!live) return BUILT_INS;
+  return remote === undefined ? undefined : [...BUILT_INS, ...(remote || [])];
+}
+
+export function useSwapActions() {
+  const { isDemo, setDemo } = useApp();
+  const addRemote = useMutation(api.swaps.add);
+  const removeRemote = useMutation(api.swaps.remove).withOptimisticUpdate((store, { ideaId }) => {
+    const mine = store.getQuery(api.swaps.listMine, {});
+    if (mine) store.setQuery(api.swaps.listMine, {}, mine.filter((i) => i._id !== ideaId));
+  });
+  if (isDemo) {
+    return {
+      add: async (idea) => setDemo((d) => ({ ...d, swapIdeas: [...d.swapIdeas, { ...idea, _id: `s${Date.now()}` }] })),
+      remove: async (idea) =>
+        setDemo((d) => ({
+          ...d,
+          swapIdeas: d.swapIdeas.filter((i) => i._id !== idea._id),
+          settings: { ...d.settings, favoriteSwaps: d.settings.favoriteSwaps.filter((t) => t !== idea.title) },
+        })),
+    };
+  }
+  return {
+    add: (idea) => online(() => addRemote(idea)),
+    remove: (idea) => online(() => removeRemote({ ideaId: idea._id })),
+  };
+}
+
+// Offline wins between two dates. undefined while loading.
+export function useWins(from, to) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.wins.range, live ? { from, to } : 'skip');
+  if (isDemo) return inRange(demo.offlineWins, from, to);
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+// Logs an offline win. Returns the goal stack result (for a "New stone!" message).
+export function useAddWin() {
+  const { isDemo, setDemo } = useApp();
+  const addRemote = useMutation(api.wins.add).withOptimisticUpdate((store, row) => {
+    for (const { args, value } of store.getAllQueries(api.wins.range)) {
+      if (!value || row.date < args.from || row.date > args.to) continue;
+      store.setQuery(api.wins.range, args, [...value, row]);
+    }
+  });
+  return async (row) => {
+    if (isDemo) {
+      let result = null;
+      setDemo((d) => {
+        const next = { ...d, offlineWins: [...d.offlineWins, row] };
+        const minutes = next.offlineWins.filter((w) => w.date === row.date).reduce((sum, w) => sum + w.minutes, 0);
+        if (minutes < OFFLINE_GOAL_MINUTES) return next;
+        [next.goalCheckins, result] = demoAutoCheck(next, 'offline', row.date, true);
+        return withBestStone(next, result);
+      });
+      return result;
+    }
+    return online(() => addRemote(row));
+  };
+}
+
+// ---- Scroll check-ins ----
+
+// The latest check-ins, newest first. undefined while loading.
+export function useNudges(limit = 5) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.nudges.recent, live ? { limit } : 'skip');
+  if (isDemo) return [...demo.nudgeEvents].sort((a, b) => b.at - a.at).slice(0, limit);
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+export function useRecordNudge() {
+  const { isDemo, setDemo } = useApp();
+  const recordRemote = useMutation(api.nudges.record).withOptimisticUpdate((store, row) => {
+    for (const { args, value } of store.getAllQueries(api.nudges.recent)) {
+      if (value) store.setQuery(api.nudges.recent, args, [{ ...row, at: Date.now() }, ...value].slice(0, args.limit));
+    }
+  });
+  return async (row) => {
+    if (isDemo) {
+      setDemo((d) => ({ ...d, nudgeEvents: [...d.nudgeEvents, { ...row, at: Date.now() }] }));
+      return;
+    }
+    await online(() => recordRemote(clean(row)));
   };
 }

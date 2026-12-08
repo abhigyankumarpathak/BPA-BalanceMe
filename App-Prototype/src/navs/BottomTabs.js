@@ -6,15 +6,20 @@ import { useTheme } from '../state';
 import { FONTS, tint } from '../themes';
 import { focusRing, Header, Icon } from '../ui';
 import { TABS } from '../screens';
-import SectionScreen from '../screens/SectionScreen';
 import ScreenTimeScreen from '../screens/ScreenTimeScreen';
 import ReflectionScreen from '../screens/ReflectionScreen';
 import GoalsScreen from '../screens/GoalsScreen';
 import FocusScreen from '../screens/FocusScreen';
+import NudgesScreen from '../screens/NudgesScreen';
 import { clock, useFocus, useNow } from '../focus';
 
-// Tabs that are built so far; the rest still show their placeholder
-const SCREENS = { 'screen-time': ScreenTimeScreen, goals: GoalsScreen, focus: FocusScreen, reflection: ReflectionScreen };
+const SCREENS = {
+  'screen-time': ScreenTimeScreen,
+  goals: GoalsScreen,
+  nudges: NudgesScreen,
+  focus: FocusScreen,
+  reflection: ReflectionScreen,
+};
 
 // Small pill above the tab bar while a focus session runs and you're on another tab
 function FocusPill({ onPress }) {
@@ -48,12 +53,12 @@ export default function BottomTabs({ onProfile }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
-  const Built = SCREENS[TABS[active].key];
+  const Tab = SCREENS[TABS[active].key];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
       <Header onProfile={onProfile} />
-      {Built ? <Built key={active} tab={TABS[active]} /> : <SectionScreen key={active} index={active} />}
+      <Tab key={active} tab={TABS[active]} />
       {TABS[active].key !== 'focus' && <FocusPill onPress={() => setActive(TABS.findIndex((x) => x.key === 'focus'))} />}
       <View
         accessibilityRole="tablist"

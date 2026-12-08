@@ -58,5 +58,31 @@ export const STONE_UNLOCKS: Record<number, string> = { 2: "Waves", 4: "Sunrise",
 // Focus sessions
 export const FOCUS_LENGTHS = [15, 25, 45];
 
+// Swap ideas and offline wins
+export const SWAP_CATEGORIES = ["reading", "creative", "social", "active"] as const;
+export const SWAP_MINUTES = [5, 10, 15, 20, 30];
+export const MAX_SWAP_TITLE = 40;
+export const MAX_MY_SWAPS = 30;
+// Built-in ideas: [title, category, minutes]
+export const BUILT_IN_SWAPS: [string, (typeof SWAP_CATEGORIES)[number], number][] = [
+  ["Read a chapter of your book", "reading", 20],
+  ["Read an article you saved", "reading", 10],
+  ["Read one poem", "reading", 3],
+  ["Doodle for five minutes", "creative", 5],
+  ["Write three lines in a journal", "creative", 5],
+  ["Practice an instrument", "creative", 15],
+  ["Call someone you miss", "social", 10],
+  ["Help make dinner", "social", 20],
+  ["Play a card or board game", "social", 20],
+  ["Take a quick walk outside", "active", 10],
+  ["Stretch for five minutes", "active", 5],
+  ["Dance to one song", "active", 3],
+];
+// Offline wins that add up to this many minutes in a day check off "Spend 30 minutes offline"
+export const OFFLINE_GOAL_MINUTES = 30;
+
+// Scroll check-ins
+export const NUDGE_KINDS = ["longScroll", "usualTime", "bedtime"] as const;
+
 // Dates are always the device's local date as YYYY-MM-DD, sent by the app
 export const isDateKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);

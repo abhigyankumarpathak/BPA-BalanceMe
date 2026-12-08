@@ -16,6 +16,7 @@ import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
 import BottomTabs from './src/navs/BottomTabs';
 import { FocusProvider } from './src/focus';
+import { NudgeProvider } from './src/nudges';
 
 const isWeb = Platform.OS === 'web';
 // On the web, ?demo=1 skips the login screens
@@ -28,12 +29,15 @@ function MainApp() {
     <PortalHost>
       {/* A focus session keeps running while you switch tabs */}
       <FocusProvider>
-        <BottomTabs onProfile={() => setProfile(true)} />
-        {profile && (
-          <View style={StyleSheet.absoluteFill}>
-            <ProfileScreen onClose={() => setProfile(false)} />
-          </View>
-        )}
+        {/* Scroll check-ins slide down over any tab */}
+        <NudgeProvider>
+          <BottomTabs onProfile={() => setProfile(true)} />
+          {profile && (
+            <View style={StyleSheet.absoluteFill}>
+              <ProfileScreen onClose={() => setProfile(false)} />
+            </View>
+          )}
+        </NudgeProvider>
       </FocusProvider>
     </PortalHost>
   );

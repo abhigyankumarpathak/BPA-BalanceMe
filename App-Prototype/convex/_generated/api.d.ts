@@ -13,10 +13,13 @@ import type * as focus from "../focus.js";
 import type * as goals from "../goals.js";
 import type * as lib from "../lib.js";
 import type * as moods from "../moods.js";
+import type * as nudges from "../nudges.js";
 import type * as options from "../options.js";
 import type * as screenLogs from "../screenLogs.js";
 import type * as settings from "../settings.js";
+import type * as swaps from "../swaps.js";
 import type * as users from "../users.js";
+import type * as wins from "../wins.js";
 
 import type {
   ApiFromModules,
@@ -30,10 +33,13 @@ declare const fullApi: ApiFromModules<{
   goals: typeof goals;
   lib: typeof lib;
   moods: typeof moods;
+  nudges: typeof nudges;
   options: typeof options;
   screenLogs: typeof screenLogs;
   settings: typeof settings;
+  swaps: typeof swaps;
   users: typeof users;
+  wins: typeof wins;
 }>;
 
 /**
