@@ -324,6 +324,18 @@ export function Disclaimer() {
   );
 }
 
+// Title block at the top of each tab, with today's date in a pop chip
+export function ScreenIntro({ title, desc }) {
+  const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  return (
+    <View style={{ gap: 8 }}>
+      <PopChip label={date} icon="calendar-outline" />
+      <T variant="title" accessibilityRole="header">{title}</T>
+      <T variant="muted">{desc}</T>
+    </View>
+  );
+}
+
 // Loading placeholder in the shape of the card that is on its way
 export function Skeleton({ height = 160 }) {
   const t = useTheme();
@@ -451,15 +463,17 @@ export function Sheet({ visible, title, onClose, children }) {
 // Short message at the bottom of the screen that goes away by itself
 export function Toast({ message, onDone }) {
   const t = useTheme();
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
     if (!message) return undefined;
-    const id = setTimeout(onDone, 3000);
+    const id = setTimeout(() => done.current(), 3000);
     return () => clearTimeout(id);
-  }, [message, onDone]);
+  }, [message]);
   if (!message) return null;
   return (
     <Portal>
-      <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', padding: 20, paddingBottom: 100, pointerEvents: 'box-none' }]}>
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', padding: 20, paddingBottom: 100 }]}>
         <View
           role="status"
           aria-live="polite"

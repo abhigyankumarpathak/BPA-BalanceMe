@@ -24,4 +24,15 @@ export default defineSchema({
     favoriteSwaps: v.array(v.string()),
     recapStyle: v.string(),
   }).index("by_user", ["userId"]),
+
+  // One screen time log per user per day
+  screenLogs: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    minutes: v.number(),
+    busiestTime: v.optional(
+      v.union(v.literal("morning"), v.literal("afternoon"), v.literal("evening"), v.literal("lateNight")),
+    ),
+    triggers: v.array(v.string()),
+  }).index("by_user_date", ["userId", "date"]),
 });

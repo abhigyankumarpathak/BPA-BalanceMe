@@ -7,16 +7,21 @@ import { FONTS, tint } from '../themes';
 import { focusRing, Header, Icon } from '../ui';
 import { TABS } from '../screens';
 import SectionScreen from '../screens/SectionScreen';
+import ScreenTimeScreen from '../screens/ScreenTimeScreen';
+
+// Tabs that are built so far; the rest still show their placeholder
+const SCREENS = { 'screen-time': ScreenTimeScreen };
 
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
+  const Built = SCREENS[TABS[active].key];
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
       <Header onProfile={onProfile} />
-      <SectionScreen key={active} index={active} />
+      {Built ? <Built key={active} tab={TABS[active]} /> : <SectionScreen key={active} index={active} />}
       <View
         accessibilityRole="tablist"
         style={{

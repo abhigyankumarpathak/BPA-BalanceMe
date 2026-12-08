@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as lib from "../lib.js";
 import type * as options from "../options.js";
+import type * as screenLogs from "../screenLogs.js";
 import type * as settings from "../settings.js";
 import type * as users from "../users.js";
 
@@ -24,6 +25,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   lib: typeof lib;
   options: typeof options;
+  screenLogs: typeof screenLogs;
   settings: typeof settings;
   users: typeof users;
 }>;

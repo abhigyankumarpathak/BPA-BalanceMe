@@ -43,20 +43,20 @@ export function spoken(minutes) {
 
 // Jordan's last two weeks, counted back from today: [minutes, busiest time, reasons, mood]
 const SAMPLE_DAYS = [
-  [190, 'afternoon', ['Notifications'], null], // today: mood left open so it can be tried out
+  [195, 'afternoon', ['Notifications'], null], // today: mood left open so it can be tried out
   [225, 'evening', ['Boredom'], 3],
-  [175, 'evening', ['Putting something off'], 4],
-  [205, 'lateNight', ['Winding down'], null],
-  [245, 'evening', ['Boredom', 'Habit'], 2],
-  [185, 'afternoon', ['Talking to friends'], 5],
-  [250, 'evening', ['Boredom', 'Notifications'], 3],
-  [215, 'evening', [], 4],
+  [180, 'evening', ['Putting something off'], 4],
+  [210, 'lateNight', ['Winding down'], null],
+  [240, 'evening', ['Boredom', 'Habit'], 2],
+  [180, 'afternoon', ['Talking to friends'], 5],
+  [255, 'evening', ['Boredom', 'Notifications'], 3],
+  [210, 'evening', [], 4],
   [195, 'morning', ['Habit'], 4],
-  [260, 'evening', ['Putting something off', 'Boredom'], 2],
+  [255, 'evening', ['Putting something off', 'Boredom'], 2],
   [180, 'lateNight', ['Winding down'], 4],
-  [230, 'evening', ['Boredom'], 3],
-  [200, 'afternoon', ['Talking to friends'], 5],
-  [245, 'evening', ['Boredom', 'Habit'], 3],
+  [225, 'evening', ['Boredom'], 3],
+  [195, 'afternoon', ['Talking to friends'], 5],
+  [240, 'evening', ['Boredom', 'Habit'], 3],
 ];
 
 // A fresh copy of the demo data, made each time someone opens the demo
