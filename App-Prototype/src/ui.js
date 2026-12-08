@@ -1,9 +1,12 @@
 // Shared building blocks used by every screen.
-import { Linking, Platform, Pressable, ScrollView, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
 import { MOODS } from './mockData';
+import { useReduceMotion } from './motion';
 
 // Leave the app for the BalanceMe website. On the web the app lives at /app/, so the site is one level up.
 export const WEBSITE_URL = 'https://bpa-balanceme.onrender.com';
@@ -99,7 +102,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
+      aria-disabled={!!disabled}
       style={({ pressed, focused }) => [
         {
           minHeight: small ? 44 : 52,
@@ -162,6 +165,8 @@ export function Chip({ label, selected, onPress, icon, disabled }) {
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      aria-pressed={!!selected}
+      aria-disabled={!!disabled}
       style={({ focused }) => [
         {
           minHeight: 44,
@@ -267,6 +272,7 @@ export function MoodPicker({ value, onChange }) {
             accessibilityRole="button"
             accessibilityLabel={`Mood: ${m.label}`}
             accessibilityState={{ selected: on }}
+            aria-pressed={on}
             style={({ focused }) => [
               {
                 flex: 1,
@@ -289,6 +295,7 @@ export function MoodPicker({ value, onChange }) {
 
 export function Disclaimer() {
   const t = useTheme();
+  const { isDemo } = useApp();
   return (
     <View
       accessibilityRole="text"
@@ -301,12 +308,179 @@ export function Disclaimer() {
       }}
     >
       <Icon name="information-circle-outline" size={18} color={t.muted} />
-      <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
-        <Text style={{ fontFamily: FONTS.bold }}>Prototype only. </Text>
-        This is a design mock-up. No real accounts are created, no data is collected, and nothing you
-        enter is saved.
-      </Text>
+      {isDemo ? (
+        <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
+          <Text style={{ fontFamily: FONTS.bold }}>Demo account. </Text>
+          This is sample data, and nothing you change here is saved.
+        </Text>
+      ) : (
+        <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
+          <Text style={{ fontFamily: FONTS.bold }}>Student prototype. </Text>
+          Your account and everything you log are saved to your account. BalanceMe can't read your
+          phone's real screen time yet, so you add it yourself.
+        </Text>
+      )}
     </View>
+  );
+}
+
+// Loading placeholder in the shape of the card that is on its way
+export function Skeleton({ height = 160 }) {
+  const t = useTheme();
+  return (
+    <View
+      accessibilityLabel="Loading"
+      style={{ height, borderRadius: t.radius, backgroundColor: t.mint, opacity: 0.8 }}
+    />
+  );
+}
+
+// Inline text link in teal
+export function Link({ children, onPress, label }) {
+  const t = useTheme();
+  return (
+    <Text onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={{ color: t.primary, fontFamily: FONTS.bold, textDecorationLine: 'underline' }}>
+      {children}
+    </Text>
+  );
+}
+
+// Sheets and toasts render into the PortalHost, which covers the whole app (tab bar included)
+// but stays inside the phone frame on a computer.
+const PortalContext = createContext(null);
+
+export function PortalHost({ children }) {
+  const [items, setItems] = useState({});
+  const host = useMemo(
+    () => ({
+      mount: (key, el) => setItems((all) => ({ ...all, [key]: el })),
+      unmount: (key) =>
+        setItems((all) => {
+          const { [key]: _gone, ...rest } = all;
+          return rest;
+        }),
+    }),
+    [],
+  );
+  return (
+    <PortalContext.Provider value={host}>
+      <View style={{ flex: 1 }}>
+        {children}
+        {Object.entries(items).map(([key, el]) => (
+          <Fragment key={key}>{el}</Fragment>
+        ))}
+      </View>
+    </PortalContext.Provider>
+  );
+}
+
+export function Portal({ children }) {
+  const host = useContext(PortalContext);
+  const key = useId();
+  useEffect(() => {
+    host.mount(key, children);
+  });
+  useEffect(() => () => host.unmount(key), [host, key]);
+  return null;
+}
+
+// Bottom sheet with a dimmed backdrop. Tapping outside or pressing Escape closes it.
+export function Sheet({ visible, title, onClose, children }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduce = useReduceMotion();
+  const slide = useRef(new Animated.Value(0)).current;
+  const panel = useRef(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    slide.setValue(reduce ? 1 : 0);
+    if (!reduce)
+      Animated.timing(slide, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+    // Move keyboard and screen reader focus into the sheet
+    if (Platform.OS === 'web') setTimeout(() => panel.current?.focus?.(), 60);
+  }, [visible, reduce, slide]);
+
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web') return undefined;
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible, onClose]);
+
+  if (!visible) return null;
+  return (
+    <Portal>
+      <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
+        <Pressable
+          onPress={onClose}
+          accessibilityLabel="Close"
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22, 64, 61, 0.42)' }]}
+        />
+        <Animated.View
+          ref={panel}
+          role="dialog"
+          aria-modal
+          aria-label={title}
+          accessibilityViewIsModal
+          tabIndex={-1}
+          style={{
+            backgroundColor: t.surface,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            maxHeight: '92%',
+            boxShadow: '0px -8px 30px rgba(22, 64, 61, 0.15)',
+            outlineStyle: 'none',
+            transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }],
+          }}
+        >
+          <ScrollView
+            contentContainerStyle={{ padding: 20, paddingTop: 10, paddingBottom: insets.bottom + 24, gap: 16 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
+            <T variant="h2" accessibilityRole="header">{title}</T>
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </View>
+    </Portal>
+  );
+}
+
+// Short message at the bottom of the screen that goes away by itself
+export function Toast({ message, onDone }) {
+  const t = useTheme();
+  useEffect(() => {
+    if (!message) return undefined;
+    const id = setTimeout(onDone, 3000);
+    return () => clearTimeout(id);
+  }, [message, onDone]);
+  if (!message) return null;
+  return (
+    <Portal>
+      <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', padding: 20, paddingBottom: 100, pointerEvents: 'box-none' }]}>
+        <View
+          role="status"
+          aria-live="polite"
+          accessibilityLiveRegion="polite"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            maxWidth: 360,
+            paddingVertical: 12,
+            paddingHorizontal: 18,
+            borderRadius: 18,
+            backgroundColor: t.ink,
+            boxShadow: '0px 8px 24px rgba(22, 64, 61, 0.25)',
+          }}
+        >
+          <Icon name="checkmark-circle" size={20} color={t.pop} />
+          <Text style={{ flexShrink: 1, color: '#ffffff', fontFamily: FONTS.bold, fontSize: 14, lineHeight: 19 }}>{message}</Text>
+        </View>
+      </View>
+    </Portal>
   );
 }
 

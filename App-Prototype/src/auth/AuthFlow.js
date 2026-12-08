@@ -10,7 +10,8 @@ import {
 import { api } from '../../convex/_generated/api';
 import { useApp, useTheme } from '../state';
 import { FONTS, tint } from '../themes';
-import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
+import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, Link, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
+import { DEFAULT_SETTINGS } from '../../convex/options';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 
 const isEmail = (e) => /^\S+@\S+\.\S+$/.test(e.trim());
@@ -52,7 +53,7 @@ const TERMS = [
 const PRIVACY = [
   'Your screen time, moods and reflections stay private unless you choose to share them.',
   'We never sell your personal data.',
-  'Streak sharing with friends is off by default.',
+  'Only your first name is ever shown to other people, and you can hide it.',
   'You can download or delete your data at any time.',
 ];
 
@@ -80,16 +81,6 @@ function Shell({ children, onBack }) {
       )}
       <Screen style={{ paddingBottom: insets.bottom + 32, gap: 18 }}>{children}</Screen>
     </KeyboardAvoidingView>
-  );
-}
-
-// Inline text link in teal
-function Link({ children, onPress }) {
-  const t = useTheme();
-  return (
-    <Text onPress={onPress} accessibilityRole="link" style={{ color: t.primary, fontFamily: FONTS.bold }}>
-      {children}
-    </Text>
   );
 }
 
@@ -242,7 +233,7 @@ function SignUp({ go, onDone }) {
           onPress={() => setAgree(!agree)}
           accessibilityRole="checkbox"
           accessibilityLabel="I agree to the Terms of Use and Privacy Policy"
-          accessibilityState={{ checked: agree }}
+          aria-checked={agree}
           hitSlop={12}
           style={({ focused }) => [
             {
@@ -293,17 +284,31 @@ function SignUp({ go, onDone }) {
 
 const LIMITS = [120, 180, 210, 240, 300];
 
-function Onboarding({ pending, go }) {
+function Onboarding({ pending }) {
   const t = useTheme();
-  const { setUser, setOnboarding, focusAreas, setFocusAreas, dailyLimit, setDailyLimit, mood, setMood } = useApp();
+  const { setUser, setOnboarding, updateSettings } = useApp();
   const saveName = useMutation(api.users.setName);
   const [step, setStep] = useState(0);
+  const [focusAreas, setFocusAreas] = useState(DEFAULT_SETTINGS.focusAreas);
+  const [dailyLimit, setDailyLimit] = useState(DEFAULT_SETTINGS.dailyGoalMinutes);
+  const [mood, setMood] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
 
   const finish = async () => {
+    setSaving(true);
+    setError(false);
     try {
       await saveName({ name: pending.name });
     } catch {
       // Not fatal: the account still works, and the name falls back to the email
+    }
+    try {
+      await updateSettings({ dailyGoalMinutes: dailyLimit, focusAreas });
+    } catch {
+      setSaving(false);
+      setError(true);
+      return;
     }
     setUser(pending);
     setOnboarding(false);
@@ -364,9 +369,15 @@ function Onboarding({ pending, go }) {
         <T variant="muted">{s.sub}</T>
       </View>
       <Card>{s.body}</Card>
+      {error && (
+        <T variant="small" weight="semibold" style={{ color: t.error }}>
+          Couldn't save. Check your connection and try again.
+        </T>
+      )}
       <Button
-        title={last ? 'Start using BalanceMe' : 'Next'}
+        title={last ? (saving ? 'Saving…' : 'Start using BalanceMe') : 'Next'}
         icon={last ? 'leaf' : 'arrow-forward'}
+        disabled={saving}
         onPress={() => (last ? finish() : setStep(step + 1))}
       />
     </Shell>
@@ -388,6 +399,6 @@ export default function AuthFlow() {
         }}
       />
     );
-  if (screen === 'onboarding' && pending) return <Onboarding pending={pending} go={setScreen} />;
+  if (screen === 'onboarding' && pending) return <Onboarding pending={pending} />;
   return <Welcome go={setScreen} />;
 }

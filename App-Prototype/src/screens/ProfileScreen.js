@@ -9,7 +9,7 @@ import { FOCUS_AREAS, fmt } from '../mockData';
 
 const LIMITS = [120, 180, 210, 240, 300];
 
-function PopColorPicker() {
+function PopColorPicker({ onPick }) {
   const t = useTheme();
   return (
     <Card>
@@ -21,9 +21,9 @@ function PopColorPicker() {
           return (
             <Pressable
               key={p.name}
-              onPress={() => t.setPop(p.color)}
+              onPress={() => onPick(p.color)}
               accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
+              aria-checked={on}
               accessibilityLabel={`${p.name} pop color`}
               style={({ focused }) => [{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 16 }, focusRing(t, focused)]}
             >
@@ -60,13 +60,19 @@ function PopColorPicker() {
 export default function ProfileScreen({ onClose }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { user, dailyLimit, setDailyLimit, focusAreas, setFocusAreas, signOut } = useApp();
-  const [summary, setSummary] = useState(true);
-  const [share, setShare] = useState(false);
-  const [motion, setMotion] = useState(false);
+  const { user, settings, updateSettings, signOut } = useApp();
+  const [error, setError] = useState(false);
 
-  const toggleArea = (a) =>
-    setFocusAreas((as) => (as.includes(a) ? as.filter((x) => x !== a) : [...as, a]));
+  // Changes show right away; if the save fails they go back and the error shows
+  const save = (patch) => {
+    setError(false);
+    updateSettings(patch).catch(() => setError(true));
+  };
+
+  const toggleArea = (a) => {
+    const as = settings.focusAreas;
+    save({ focusAreas: as.includes(a) ? as.filter((x) => x !== a) : [...as, a] });
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
@@ -78,14 +84,22 @@ export default function ProfileScreen({ onClose }) {
           <T variant="muted">{user?.email}</T>
         </View>
 
-        <PopColorPicker />
+        {error && (
+          <View accessibilityLiveRegion="polite" aria-live="polite" style={{ padding: 12, borderRadius: 14, backgroundColor: t.surface, borderWidth: 1.5, borderColor: t.error }}>
+            <T variant="small" weight="semibold" style={{ color: t.error }}>
+              Couldn't save. Check your connection and try again.
+            </T>
+          </View>
+        )}
+
+        <PopColorPicker onPick={(color) => save({ popColor: color })} />
 
         <Card>
           <T variant="h2">Daily screen time goal</T>
           <T variant="muted">Flexible, not a rule. Change it whenever you need to.</T>
           <ChipRow>
             {LIMITS.map((m) => (
-              <Chip key={m} label={fmt(m)} selected={m === dailyLimit} onPress={() => setDailyLimit(m)} />
+              <Chip key={m} label={fmt(m)} selected={m === settings.dailyGoalMinutes} onPress={() => save({ dailyGoalMinutes: m })} />
             ))}
           </ChipRow>
         </Card>
@@ -94,16 +108,16 @@ export default function ProfileScreen({ onClose }) {
           <T variant="h2">What you're working on</T>
           <ChipRow>
             {FOCUS_AREAS.map((a) => (
-              <Chip key={a} label={a} selected={focusAreas.includes(a)} onPress={() => toggleArea(a)} />
+              <Chip key={a} label={a} selected={settings.focusAreas.includes(a)} onPress={() => toggleArea(a)} />
             ))}
           </ChipRow>
         </Card>
 
         <Card>
           <T variant="h2">Settings</T>
-          <ToggleRow icon="mail-outline" title="Weekly summary" subtitle="A recap every Sunday" value={summary} onValueChange={setSummary} />
-          <ToggleRow icon="people-outline" title="Share streaks with friends" subtitle="Off by default for privacy" value={share} onValueChange={setShare} />
-          <ToggleRow icon="accessibility-outline" title="Reduce motion" subtitle="Fewer animations" value={motion} onValueChange={setMotion} />
+          <ToggleRow icon="mail-outline" title="Weekly summary" subtitle="A recap every Sunday" value={settings.weeklySummary} onValueChange={(v) => save({ weeklySummary: v })} />
+          <ToggleRow icon="people-outline" title="Show my name in study rooms" subtitle="Turn off to show up as Someone" value={settings.showNameInRooms} onValueChange={(v) => save({ showNameInRooms: v })} />
+          <ToggleRow icon="accessibility-outline" title="Reduce motion" subtitle="Fewer animations" value={settings.reduceMotion} onValueChange={(v) => save({ reduceMotion: v })} />
         </Card>
 
         <Disclaimer />

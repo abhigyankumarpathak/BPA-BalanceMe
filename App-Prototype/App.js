@@ -8,9 +8,9 @@ import { api } from './convex/_generated/api';
 import { authStorage, convex } from './src/convex';
 import { useFonts, Fredoka_500Medium, Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
-import { AppProvider, ThemeContext, useApp } from './src/state';
-import { FONTS, POP_COLORS, THEME } from './src/themes';
-import { goToWebsite } from './src/ui';
+import { AppProvider, useApp } from './src/state';
+import { FONTS, THEME } from './src/themes';
+import { goToWebsite, PortalHost } from './src/ui';
 import { DEMO_USER } from './src/mockData';
 import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -23,14 +23,15 @@ const skipLogin = isWeb && !!new URLSearchParams(window.location.search).get('de
 function MainApp() {
   const [profile, setProfile] = useState(false);
   return (
-    <View style={{ flex: 1 }}>
+    // Sheets and toasts open inside the PortalHost, so they stay within the phone frame on a computer
+    <PortalHost>
       <BottomTabs onProfile={() => setProfile(true)} />
       {profile && (
         <View style={StyleSheet.absoluteFill}>
           <ProfileScreen onClose={() => setProfile(false)} />
         </View>
       )}
-    </View>
+    </PortalHost>
   );
 }
 
@@ -41,7 +42,7 @@ const nameFromEmail = (email) => {
 };
 
 function Root() {
-  const { user, setUser, onboarding } = useApp();
+  const { user, setUser, onboarding, settings } = useApp();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const me = useQuery(api.users.me, isAuthenticated ? {} : 'skip');
 
@@ -50,7 +51,9 @@ function Root() {
     if (!user && !onboarding && me) setUser({ name: me.name || nameFromEmail(me.email), email: me.email });
   }, [user, onboarding, me, setUser]);
 
-  if (user) return <MainApp />;
+  // Wait for the account's saved settings, so the pop color and goal don't flash the defaults
+  if (user && settings) return <MainApp />;
+  if (user) return null;
   // Still checking for a remembered login
   if (!onboarding && (isLoading || (isAuthenticated && me === undefined))) return null;
   return <AuthFlow />;
@@ -65,9 +68,6 @@ export default function App() {
     Nunito_700Bold,
     Nunito_800ExtraBold,
   });
-  // The user's pop color lives here so it survives signing out and back in while the app is open
-  const [pop, setPop] = useState(POP_COLORS[0].color);
-  const theme = { ...THEME, pop, setPop };
   // Show the phone frame only on wider screens; on a phone's browser the app fills the screen
   const { width } = useWindowDimensions();
   const framed = isWeb && width > 500;
@@ -95,11 +95,9 @@ export default function App() {
         )}
         <View style={[styles.phone, framed && styles.frame]}>
           {fontsLoaded && (
-            <ThemeContext.Provider value={theme}>
-              <AppProvider initialUser={skipLogin ? DEMO_USER : null}>
-                <Root />
-              </AppProvider>
-            </ThemeContext.Provider>
+            <AppProvider initialUser={skipLogin ? DEMO_USER : null}>
+              <Root />
+            </AppProvider>
           )}
           <StatusBar style="dark" />
         </View>

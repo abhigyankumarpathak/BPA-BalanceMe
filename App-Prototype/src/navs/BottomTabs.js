@@ -35,7 +35,7 @@ export default function BottomTabs({ onProfile }) {
               key={tab.key}
               onPress={() => setActive(i)}
               accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
+              aria-selected={on}
               accessibilityLabel={tab.title}
               style={({ focused }) => [
                 { flex: 1, alignItems: 'center', gap: 4, minHeight: 56, paddingTop: 0 },
