@@ -708,7 +708,8 @@ export function Avatar({ size = 34, onPress }) {
       accessibilityRole="button"
       accessibilityLabel="Open profile"
       hitSlop={8}
-      style={({ focused }) => [{ borderRadius: size }, focusRing(t, focused)]}
+      // at least 44px to tap, even on the web where hitSlop does nothing
+      style={({ focused }) => [{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: size }, focusRing(t, focused)]}
     >
       {body}
     </Pressable>

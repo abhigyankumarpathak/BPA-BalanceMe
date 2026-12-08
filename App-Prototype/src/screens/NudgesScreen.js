@@ -6,7 +6,7 @@ import { useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
 import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
 import { useReduceMotion } from '../motion';
-import { addDays, dayShort, todayKey, weekStart } from '../dates';
+import { addDays, dayShort, fromKey, todayKey, weekStart } from '../dates';
 import { stoneMessage, useAddWin, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
 import { useNudge } from '../nudges';
 
@@ -18,8 +18,25 @@ const CATEGORIES = [
   { value: 'active', label: 'Active', icon: 'walk-outline' },
 ];
 // Ideas shown before "See all"
-const PREVIEW_IDEAS = 4;
+const PREVIEW_IDEAS = 2;
 const catOf = (value) => CATEGORIES.find((c) => c.value === value);
+
+// The short list: an idea you just added, then favorites, then ideas from categories not shown yet,
+// so the preview always mixes kinds of swaps. Which idea shows from each category changes daily.
+function previewIdeas(ideas, favorites, justAdded, today) {
+  const day = Math.floor(fromKey(today).getTime() / 86400000);
+  const picked = [];
+  const add = (idea) => idea && !picked.includes(idea) && picked.push(idea);
+  add(ideas.find((i) => i.title === justAdded));
+  favorites.forEach((f) => add(ideas.find((i) => i.title === f)));
+  for (let k = 0; k < CATEGORIES.length; k++) {
+    const cat = CATEGORIES[(day + k) % CATEGORIES.length].value;
+    if (picked.some((i) => i.category === cat)) continue;
+    const inCat = ideas.filter((i) => i.category === cat);
+    if (inCat.length) add(inCat[day % inCat.length]);
+  }
+  return picked.slice(0, PREVIEW_IDEAS);
+}
 const BEDTIME_LABELS = { '21:00': '9 PM', '22:00': '10 PM', '23:00': '11 PM', '00:00': 'Midnight' };
 const RESPONSES = { snooze: 'Snoozed', good: "Said I'm good", dismissed: 'Closed' };
 
@@ -193,7 +210,7 @@ function AddIdeaSheet({ visible, ideas, onClose, onAdded }) {
     setError(null);
     try {
       await add({ title: name, category, minutes });
-      onAdded();
+      onAdded(name);
     } catch {
       setError(ERROR);
     }
@@ -240,6 +257,7 @@ function SwapIdeas({ onToast }) {
   const [adding, setAdding] = useState(false);
   const [addKey, setAddKey] = useState(0);
   const [done, setDone] = useState(null);
+  const [justAdded, setJustAdded] = useState(null);
   // Only a few ideas show until "See all" is tapped; the filters come with the full list
   const [all, setAll] = useState(false);
 
@@ -257,7 +275,7 @@ function SwapIdeas({ onToast }) {
   const sorted = ideas
     .filter((i) => !all || filter === 'all' || i.category === filter)
     .sort((a, b) => (isFav(b) ? 1 : 0) - (isFav(a) ? 1 : 0) || (isFav(a) ? favorites.indexOf(a.title) - favorites.indexOf(b.title) : 0));
-  const shown = all ? sorted : sorted.slice(0, PREVIEW_IDEAS);
+  const shown = all ? sorted : previewIdeas(ideas, favorites, justAdded, today);
   const rows = [];
   for (let i = 0; i < shown.length; i += 2) rows.push(shown.slice(i, i + 2));
 
@@ -290,12 +308,11 @@ function SwapIdeas({ onToast }) {
         }
       />
       {all && (
-        <ChipRow>
-          <Chip label="All" selected={filter === 'all'} onPress={() => setFilter('all')} />
-          {CATEGORIES.map((c) => (
-            <Chip key={c.value} label={c.label} selected={filter === c.value} onPress={() => setFilter(c.value)} />
-          ))}
-        </ChipRow>
+        <Segmented
+          value={filter}
+          onChange={setFilter}
+          options={[{ value: 'all', label: 'All', a11y: 'All ideas' }, ...CATEGORIES.map((c) => ({ value: c.value, label: c.label }))]}
+        />
       )}
       {shown.length === 0 ? (
         <Card tone="mint">
@@ -320,7 +337,7 @@ function SwapIdeas({ onToast }) {
       )}
       {ideas.length > PREVIEW_IDEAS && (
         <TextButton
-          title={all ? 'Show fewer' : `See all ${ideas.length} ideas`}
+          title={all ? 'Show less' : `See all ${ideas.length} ideas`}
           icon={all ? 'chevron-up' : 'chevron-down'}
           expanded={all}
           onPress={() => {
@@ -349,8 +366,11 @@ function SwapIdeas({ onToast }) {
         visible={adding}
         ideas={ideas}
         onClose={() => setAdding(false)}
-        onAdded={() => {
+        onAdded={(title) => {
           setAdding(false);
+          // Show the new idea right away, even when only the short list is open
+          setJustAdded(title);
+          setFilter('all');
           onToast('Idea added.');
         }}
       />
@@ -358,17 +378,16 @@ function SwapIdeas({ onToast }) {
   );
 }
 
-function RecentCard() {
-  const t = useTheme();
+// Recent check-ins, inside the sample card: the newest one shows and the rest are a tap away
+function RecentList() {
   const events = useNudges(5);
   const today = todayKey();
   const [more, setMore] = useState(false);
-  if (events === undefined) return <Loading heights={[120]} />;
-  // The newest one shows; the rest are a tap away
+  if (events === undefined) return <T variant="muted">Loading recent check-ins…</T>;
   const shown = more ? events : events.slice(0, 1);
   return (
-    <Card>
-      <T variant="h2" accessibilityRole="header">Recent check-ins</T>
+    <View style={{ gap: 8 }}>
+      <T variant="label" accessibilityRole="header">Recent check-ins</T>
       {events.length === 0 ? (
         <T variant="muted">No check-ins yet. Try the sample above.</T>
       ) : (
@@ -394,7 +413,7 @@ function RecentCard() {
           style={{ marginBottom: -8 }}
         />
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -407,13 +426,14 @@ export default function NudgesScreen({ tab }) {
       <Card tone="mint">
         <View style={{ gap: 4 }}>
           <T variant="h2" accessibilityRole="header">What a check-in looks like</T>
-          <T variant="muted">In the full app, these pop up while you scroll. The prototype can't see your other apps, so tap below to see one.</T>
+          <T variant="muted">In the full app, these pop up while you scroll. The prototype can't see your other apps, so try one here.</T>
         </View>
         <Button title="Send me a sample check-in" icon="paper-plane-outline" onPress={nudge.sample} />
+        <Divider />
+        <RecentList />
       </Card>
       <SettingsCard />
       <SwapIdeas onToast={setToast} />
-      <RecentCard />
       <Toast message={toast?.text ?? toast} tone={toast?.tone} onDone={() => setToast(null)} />
     </Screen>
   );

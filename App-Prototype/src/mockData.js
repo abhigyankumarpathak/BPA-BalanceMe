@@ -64,7 +64,7 @@ const SAMPLE_DAYS = [
 const SAMPLE_GOALS = [
   { _id: 'g1', title: 'Stay under my screen time plan', kind: 'screen', daysPerWeek: 5 },
   { _id: 'g2', title: 'Spend 30 minutes offline', kind: 'offline', daysPerWeek: 4, why: 'So I actually hang out with my friends', days: [1, 3, 5, 8, 10, 12, 13] },
-  { _id: 'g3', title: 'Finish a focus session', kind: 'focus', daysPerWeek: 3, why: "So homework doesn't take all night", days: [2, 4, 9, 11] },
+  { _id: 'g3', title: 'Finish a focus session', kind: 'focus', daysPerWeek: 3, why: "So homework doesn't take all night", days: [2, 4, 9, 11, 13] },
 ];
 
 // A fresh copy of the demo data, made each time someone opens the demo

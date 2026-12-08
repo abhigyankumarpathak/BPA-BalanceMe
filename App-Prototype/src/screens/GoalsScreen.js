@@ -114,7 +114,7 @@ function StackCard({ stack }) {
           )}
         </View>
         <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ fontFamily: FONTS.head, fontSize: 26, color: t.text }}>{plural(total, 'check-in')}</Text>
+          <Text style={{ fontFamily: FONTS.head, fontSize: 28, color: t.text }}>{plural(total, 'check-in')}</Text>
           <T variant="muted">
             {done
               ? "You've stacked every stone. Legend."
@@ -176,7 +176,7 @@ function GoalRow({ goal, onToggle, onEdit, busy }) {
           <T weight="bold">{goal.title}</T>
           {goal.why ? <T variant="small">{goal.why}</T> : null}
         </View>
-        <Progress value={goal.weekCount / goal.daysPerWeek} height={6} />
+        <Progress value={goal.weekCount / goal.daysPerWeek} height={6} color={t.primary} />
         <T variant="small" weight="semibold" style={{ color: t.text }}>
           {met ? 'Done for this week. Anything extra is a bonus.' : `This week: ${goal.weekCount} of ${goal.daysPerWeek} days`}
         </T>

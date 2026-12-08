@@ -87,7 +87,7 @@ export default function ProfileScreen({ onClose }) {
 
         <Card>
           <View style={{ gap: 2 }}>
-            <T variant="h2" accessibilityRole="header">Daily screen time goal</T>
+            <T variant="h2" accessibilityRole="header">Daily screen time plan</T>
             <T variant="muted">Flexible, not a rule. Change it whenever you need to.</T>
           </View>
           <Segmented

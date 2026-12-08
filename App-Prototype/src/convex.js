@@ -18,3 +18,11 @@ export const authStorage =
         setItem: SecureStore.setItemAsync,
         removeItem: SecureStore.deleteItemAsync,
       };
+
+// Offline, the login library's token refresh fails with "Failed to fetch" and nothing catches it.
+// It tries again once the connection is back, so keep that expected error out of the console.
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (e) => {
+    if (e.reason instanceof TypeError && /Failed to fetch|NetworkError|Load failed/.test(e.reason.message)) e.preventDefault();
+  });
+}

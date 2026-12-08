@@ -14,15 +14,15 @@ export const THEME = {
   ink: '#163e3b', // dark background
   sage: '#7fb89e', // charts and decoration only (too light for text)
   sageLight: '#9ccbb4',
-  sageSoft: '#d9eae2', // soft sage fill
+  sageSoft: tint('#7fb89e', 0.3), // soft sage fill (#d9eae2)
   peach: '#f2a65a', // charts and decoration only (too light for text)
-  peachSoft: '#fce9d6', // soft peach fill
+  peachSoft: tint('#f2a65a', 0.25), // soft peach fill (#fce9d6)
   orange: '#c4621f', // "Me" orange, large text only
   orangeText: '#b5561a', // orange for small text
   line: '#e2e6de', // borders
   placeholder: '#eaefe9', // placeholder fill
-  hint: '#5f7673', // placeholder text in fields (4.9 on white)
-  switchOff: '#6f8a86', // off switch track (3.7 on white)
+  hint: tint('#4a6461', 0.9), // muted, a little lighter: placeholder text in fields (#5c7471, 5.0 on white)
+  switchOff: tint('#4a6461', 0.8), // muted, lighter: off switch track (#6e8381, 4.0 on white)
   error: '#b42318',
   radius: 20,
   shadow: '0px 6px 20px rgba(22, 64, 61, 0.07)',
@@ -57,7 +57,8 @@ export const FONTS = {
   headMedium: 'Fredoka_500Medium',
 };
 
-// Mix a hex color with white: amount 0 = white, 1 = the color
+// Mix a hex color with white: amount 0 = white, 1 = the color.
+// The soft fills and lighter grays in THEME are made this way from the brand colors.
 export function tint(hex, amount) {
   const n = parseInt(hex.slice(1), 16);
   const mix = (c) => Math.round(255 - (255 - c) * amount);

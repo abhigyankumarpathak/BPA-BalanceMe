@@ -110,7 +110,7 @@ function TodayRing({ log, plan, runKey }) {
           </>
         ) : (
           <>
-            <Text style={{ fontFamily: FONTS.head, fontSize: 22, color: t.text }}>No log yet</Text>
+            <Text style={{ fontFamily: FONTS.head, fontSize: 18, color: t.text }}>No log yet</Text>
             <T variant="small" style={{ textAlign: 'center' }}>{fmt(plan)} planned</T>
           </>
         )}
@@ -299,7 +299,7 @@ function Stepper({ label, value, min, max, onChange, unit }) {
       <T variant="label">{label}</T>
       <Row gap={16}>
         {btn('remove', value - 1, `Fewer ${label.toLowerCase()}`, value <= min)}
-        <Text aria-live="polite" style={{ minWidth: 64, textAlign: 'center', fontFamily: FONTS.head, fontSize: 28, color: t.text }}>
+        <Text aria-live="polite" style={{ minWidth: 64, textAlign: 'center', fontFamily: FONTS.head, fontSize: 40, color: t.text }}>
           {value}
           <Text style={{ fontSize: 16, fontFamily: FONTS.semibold, color: t.muted }}> {unit}</Text>
         </Text>

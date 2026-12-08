@@ -1,6 +1,7 @@
 // App state. Signed-in accounts read and save everything in Convex. The demo account (Jordan)
 // uses sample data that lives only in memory, so it works with no internet.
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../convex/_generated/api';
@@ -19,8 +20,14 @@ export const useApp = () => useContext(AppContext);
 // On a slow connection the save stays queued and still lands later, so with `onSlow` it calls
 // onSlow after 10 seconds and keeps waiting; without it, it gives up with an error.
 export const SLOW_SAVE = "Still saving. Check your connection. It'll finish once you're back online.";
+
+// The browser knows right away when the network drops, while the backend's socket can take
+// up to a minute to notice. Phones only have the socket to go on.
+const browserOffline = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
+const isConnected = () => convex.connectionState().isWebSocketConnected && !browserOffline();
+
 export async function online(save, onSlow) {
-  if (!convex.connectionState().isWebSocketConnected) throw new Error('offline');
+  if (!isConnected()) throw new Error('offline');
   let timer;
   const slow = new Promise((_, reject) => {
     timer = setTimeout(() => (onSlow ? onSlow() : reject(new Error('timeout'))), 10000);
@@ -36,13 +43,27 @@ export async function online(save, onSlow) {
 // Changing `attempt` (the Try again button) starts the wait over.
 export function useOffline(attempt = 0) {
   const { live } = useApp();
-  const [connected, setConnected] = useState(() => convex.connectionState().isWebSocketConnected);
+  const [connected, setConnected] = useState(isConnected);
   const [waited, setWaited] = useState(false);
-  useEffect(() => convex.subscribeToConnectionState((s) => setConnected(s.isWebSocketConnected)), []);
+  useEffect(() => {
+    const update = () => setConnected(isConnected());
+    const unsubscribe = convex.subscribeToConnectionState(update);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('online', update);
+      window.addEventListener('offline', update);
+    }
+    return () => {
+      unsubscribe();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.removeEventListener('online', update);
+        window.removeEventListener('offline', update);
+      }
+    };
+  }, []);
   useEffect(() => {
     setWaited(false);
     if (connected) return undefined;
-    const id = setTimeout(() => setWaited(true), 4000);
+    const id = setTimeout(() => setWaited(true), 3000);
     return () => clearTimeout(id);
   }, [connected, attempt]);
   return live && !connected && waited;

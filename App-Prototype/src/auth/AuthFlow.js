@@ -335,7 +335,7 @@ function Onboarding({ pending }) {
       ),
     },
     {
-      title: 'Pick a daily screen time goal',
+      title: 'Pick a daily screen time plan',
       sub: 'This is a starting point, not a rule. You can change it anytime.',
       body: (
         <Segmented value={dailyLimit} onChange={setDailyLimit} options={LIMITS.map((m) => ({ value: m, label: fmt(m) }))} />
