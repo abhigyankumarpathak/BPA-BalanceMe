@@ -77,16 +77,17 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
       Animated.timing(slide, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
   }, [slide, reduce]);
 
-  // While anything in the banner has keyboard focus, it never closes by itself
+  // While the user is in the banner (they tabbed or clicked into a button), it never closes by itself.
+  // The app moves focus to the banner itself when it opens, so screen readers start there, but that
+  // doesn't count: only focus on something inside it does.
   useEffect(() => {
     if (Platform.OS !== 'web' || !el?.addEventListener) return undefined;
-    const on = () => onFocusChange(true);
-    const off = (e) => !el.contains(e.relatedTarget) && onFocusChange(false);
+    const on = (e) => e.target !== el && onFocusChange(true);
+    const off = (e) => (!el.contains(e.relatedTarget) || e.relatedTarget === el) && onFocusChange(false);
     el.addEventListener('focusin', on);
     el.addEventListener('focusout', off);
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
-    if (el.contains(document.activeElement)) onFocusChange(true);
     return () => {
       el.removeEventListener('focusin', on);
       el.removeEventListener('focusout', off);
@@ -114,18 +115,19 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
             style={{
               backgroundColor: t.surface,
               borderRadius: 20,
-              borderLeftWidth: 5,
-              borderLeftColor: t.pop,
               padding: 16,
+              paddingLeft: 20,
               gap: 12,
               outlineStyle: 'none',
               boxShadow: '0px 12px 32px rgba(22, 64, 61, 0.22)',
             }}
           >
-            <Row style={{ alignItems: 'flex-start' }}>
+            {/* Pop color accent: a short strip inside the left edge, clear of the rounded corners */}
+            <View style={{ position: 'absolute', left: 0, top: 18, bottom: 18, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: t.pop }} />
+            <Row style={{ alignItems: 'flex-start', paddingRight: 32 }}>
               <IconBubble name={idea ? 'leaf-outline' : 'notifications-outline'} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontFamily: FONTS.head, fontSize: 17, color: t.text }}>Quick check-in</Text>
+                <T variant="h2">Quick check-in</T>
                 <T>
                   {idea ? (
                     <>
@@ -136,17 +138,6 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
                   )}
                 </T>
               </View>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Close check-in"
-                style={({ focused }) => [
-                  { width: 44, height: 44, marginTop: -8, marginRight: -8, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-                  focusRing(t, focused),
-                ]}
-              >
-                <Icon name="close" size={22} color={t.muted} />
-              </Pressable>
             </Row>
             {/* Main answer on its own row, the other two share the row under it */}
             {idea ? (
@@ -163,6 +154,18 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
                 </View>
               </View>
             )}
+            {/* Last in the tab order, so Tab reaches the answers first */}
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close check-in"
+              style={({ focused }) => [
+                { position: 'absolute', top: 8, right: 8, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+                focusRing(t, focused),
+              ]}
+            >
+              <Icon name="close" size={22} color={t.muted} />
+            </Pressable>
           </View>
         </Animated.View>
       </View>
