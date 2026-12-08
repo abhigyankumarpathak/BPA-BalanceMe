@@ -74,8 +74,8 @@ function Shell({ children, onBack }) {
             focusRing(t, focused),
           ]}
         >
-          <Icon name="chevron-back" size={20} color={t.blue} />
-          <Text style={{ color: t.blue, fontFamily: FONTS.bold, fontSize: 16 }}>Back</Text>
+          <Icon name="chevron-back" size={20} color={t.primary} />
+          <Text style={{ color: t.primary, fontFamily: FONTS.bold, fontSize: 16 }}>Back</Text>
         </Pressable>
       )}
       <Screen style={{ paddingBottom: insets.bottom + 32, gap: 18 }}>{children}</Screen>
@@ -83,11 +83,11 @@ function Shell({ children, onBack }) {
   );
 }
 
-// Inline text link in the calming blue
+// Inline text link in teal
 function Link({ children, onPress }) {
   const t = useTheme();
   return (
-    <Text onPress={onPress} accessibilityRole="link" style={{ color: t.blue, fontFamily: FONTS.bold }}>
+    <Text onPress={onPress} accessibilityRole="link" style={{ color: t.primary, fontFamily: FONTS.bold }}>
       {children}
     </Text>
   );
@@ -107,8 +107,8 @@ function Welcome({ go }) {
           focusRing(t, focused),
         ]}
       >
-        <Icon name="chevron-back" size={18} color={t.blue} />
-        <Text style={{ color: t.blue, fontFamily: FONTS.bold, fontSize: 15 }}>Website</Text>
+        <Icon name="chevron-back" size={18} color={t.primary} />
+        <Text style={{ color: t.primary, fontFamily: FONTS.bold, fontSize: 15 }}>Website</Text>
       </Pressable>
       <View style={{ alignItems: 'center', gap: 14, marginTop: 4 }}>
         <View style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: t.mint, borderWidth: 3, borderColor: tint(t.pop, 0.55), alignItems: 'center', justifyContent: 'center' }}>
@@ -124,9 +124,9 @@ function Welcome({ go }) {
       <Card>
         {[
           ['bar-chart-outline', 'See where your time really goes', 'mint'],
-          ['flag-outline', 'Set flexible goals that fit your life', 'blue'],
+          ['flag-outline', 'Set flexible goals that fit your life', 'peach'],
           ['happy-outline', 'Check in with how you feel', 'mint'],
-          ['notifications-outline', 'Get kind nudges, not guilt trips', 'blue'],
+          ['notifications-outline', 'Get kind nudges, not guilt trips', 'peach'],
         ].map(([icon, label, tone]) => (
           <Row key={label}>
             <IconBubble name={icon} tone={tone} />
@@ -217,7 +217,7 @@ function SignUp({ go, onDone }) {
 
   const docLink = (key, label) => (
     <Text
-      style={{ color: t.blue, fontFamily: FONTS.bold, textDecorationLine: 'underline' }}
+      style={{ color: t.primary, fontFamily: FONTS.bold, textDecorationLine: 'underline' }}
       onPress={(e) => {
         e?.stopPropagation?.();
         setDoc(key);

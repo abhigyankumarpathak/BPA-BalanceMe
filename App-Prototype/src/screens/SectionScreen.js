@@ -18,7 +18,7 @@ export default function SectionScreen({ index }) {
       <Card style={{ minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 14, overflow: 'hidden' }}>
         {/* Slim pop-color strip along the top edge */}
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 5, backgroundColor: t.pop }} />
-        <IconBubble name={`${tab.icon}-outline`} tone={index % 2 ? 'blue' : 'mint'} size={28} box={64} />
+        <IconBubble name={`${tab.icon}-outline`} tone={index % 2 ? 'peach' : 'mint'} size={28} box={64} />
         <T variant="h2">Features go here</T>
         <T variant="muted" style={{ textAlign: 'center', maxWidth: 240 }}>
           This space is saved for the {tab.title.toLowerCase()} features.

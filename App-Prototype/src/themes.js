@@ -1,22 +1,32 @@
-// BalanceMe's single calm, cool look. Text/background pairs meet WCAG AA (4.5:1 for body text).
+// BalanceMe's colors, matched to the website (Website/nav-options/base.css).
+// Text/background pairs meet WCAG AA (4.5:1 for body text):
+// pine on cream 10.6, pine on mint 9.8, muted on cream 5.9, muted on mint 5.4,
+// teal on white 7.4, teal on mint 6.3, white on teal 7.4.
 
 export const THEME = {
-  bg: '#f2f8f7', // cool mint white
+  bg: '#f7f6f1', // cream
   surface: '#ffffff', // cards
-  mint: '#e4f2ee', // soft mint fill
-  primary: '#1f7a6c', // cool green: buttons, active tab
-  onPrimary: '#ffffff',
-  blue: '#2f6f9f', // calming blue: secondary buttons, links, charts
-  blueSoft: '#e3eff7', // soft blue fill
   text: '#16403d', // deep pine, same as the logo
   muted: '#4a6461',
-  line: '#d6e6e2',
+  primary: '#1f5f5b', // teal: buttons, links, active tab, charts
+  onPrimary: '#ffffff',
+  mint: '#e3f0e8', // soft fill
+  ink: '#163e3b', // dark background
+  sage: '#7fb89e', // charts and decoration only (too light for text)
+  sageLight: '#9ccbb4',
+  sageSoft: '#d9eae2', // soft sage fill
+  peach: '#f2a65a', // charts and decoration only (too light for text)
+  peachSoft: '#fce9d6', // soft peach fill
+  orange: '#c4621f', // "Me" orange, large text only
+  orangeText: '#b5561a', // orange for small text
+  line: '#e2e6de', // borders
+  placeholder: '#eaefe9',
   error: '#b42318',
   radius: 20,
   shadow: '0px 6px 20px rgba(22, 64, 61, 0.07)',
 };
 
-// Colors from the logo kit, used only for the logo itself
+// Colors from the logo kit, used for the logo and the stone drawings
 export const BRAND = {
   sun: '#f2a65a',
   stone: '#7fb89e',

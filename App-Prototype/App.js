@@ -83,7 +83,7 @@ export default function App() {
       }}
     >
     <SafeAreaProvider>
-      <View style={[styles.outer, framed && { backgroundColor: '#dbe9e5' }]}>
+      <View style={[styles.outer, framed && { backgroundColor: THEME.mint }]}>
         {framed && (
           <Pressable
             onPress={goToWebsite}

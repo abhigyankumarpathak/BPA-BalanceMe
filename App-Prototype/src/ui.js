@@ -62,7 +62,7 @@ export function Icon({ name, size = 22, color, style }) {
 
 export function Card({ children, style, tone = 'surface' }) {
   const t = useTheme();
-  const bg = { surface: t.surface, mint: t.mint, blue: t.blueSoft }[tone];
+  const bg = { surface: t.surface, mint: t.mint, sage: t.sageSoft, peach: t.peachSoft }[tone];
   return (
     <View
       style={[
@@ -91,7 +91,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
   const t = useTheme();
   const v = {
     primary: { bg: t.primary, fg: t.onPrimary, border: t.primary },
-    secondary: { bg: 'transparent', fg: t.blue, border: t.blue },
+    secondary: { bg: 'transparent', fg: t.primary, border: t.primary },
     ghost: { bg: 'transparent', fg: t.muted, border: 'transparent' },
   }[variant];
   return (
@@ -113,7 +113,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
           justifyContent: 'center',
           gap: 8,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-          boxShadow: variant === 'primary' ? '0px 6px 16px rgba(31, 122, 108, 0.22)' : undefined,
+          boxShadow: variant === 'primary' ? '0px 6px 16px rgba(31, 95, 91, 0.22)' : undefined,
         },
         focusRing(t, focused),
         style,
@@ -223,7 +223,7 @@ export function ToggleRow({ title, subtitle, value, onValueChange, icon }) {
         value={value}
         onValueChange={onValueChange}
         accessibilityLabel={title}
-        trackColor={{ true: t.primary, false: t.line }}
+        trackColor={{ true: t.primary, false: t.sageLight }}
         thumbColor="#ffffff"
         activeThumbColor="#ffffff"
       />
@@ -244,8 +244,9 @@ export function Progress({ value, height = 8 }) {
 
 export function IconBubble({ name, size = 18, tone = 'mint', box = 38 }) {
   const t = useTheme();
-  const bg = tone === 'blue' ? t.blueSoft : t.mint;
-  const fg = tone === 'blue' ? t.blue : t.primary;
+  // mint and sage bubbles get teal icons, peach bubbles get the darker orange (4.1:1, fine for icons)
+  const bg = { mint: t.mint, sage: t.sageSoft, peach: t.peachSoft }[tone] || t.mint;
+  const fg = tone === 'peach' ? t.orangeText : t.primary;
   return (
     <View style={{ width: box, height: box, borderRadius: box * 0.34, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={size} color={fg} />
