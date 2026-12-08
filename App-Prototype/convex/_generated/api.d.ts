@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as lib from "../lib.js";
+import type * as moods from "../moods.js";
 import type * as options from "../options.js";
 import type * as screenLogs from "../screenLogs.js";
 import type * as settings from "../settings.js";
@@ -24,6 +25,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   lib: typeof lib;
+  moods: typeof moods;
   options: typeof options;
   screenLogs: typeof screenLogs;
   settings: typeof settings;

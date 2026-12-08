@@ -35,4 +35,13 @@ export default defineSchema({
     ),
     triggers: v.array(v.string()),
   }).index("by_user_date", ["userId", "date"]),
+
+  // One mood check-in per user per day
+  moodCheckins: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    mood: v.number(),
+    note: v.optional(v.string()),
+    at: v.number(),
+  }).index("by_user_date", ["userId", "date"]),
 });

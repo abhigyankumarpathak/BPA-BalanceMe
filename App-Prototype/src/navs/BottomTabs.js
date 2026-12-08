@@ -8,9 +8,10 @@ import { focusRing, Header, Icon } from '../ui';
 import { TABS } from '../screens';
 import SectionScreen from '../screens/SectionScreen';
 import ScreenTimeScreen from '../screens/ScreenTimeScreen';
+import ReflectionScreen from '../screens/ReflectionScreen';
 
 // Tabs that are built so far; the rest still show their placeholder
-const SCREENS = { 'screen-time': ScreenTimeScreen };
+const SCREENS = { 'screen-time': ScreenTimeScreen, reflection: ReflectionScreen };
 
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();

@@ -34,3 +34,30 @@ export function useSaveScreenLog() {
     await online(() => upsert(clean(row)));
   };
 }
+
+// Mood check-ins between two dates, as { date: check-in }. undefined while loading.
+export function useMoods(from, to) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.moods.range, live ? { from, to } : 'skip');
+  if (isDemo) return byDate(inRange(Object.values(demo.moods), from, to));
+  if (!live) return {};
+  return remote === undefined ? undefined : byDate(remote || []);
+}
+
+export function useSaveMood() {
+  const { isDemo, setDemo } = useApp();
+  const upsert = useMutation(api.moods.upsert).withOptimisticUpdate((store, row) => {
+    const saved = { date: row.date, mood: row.mood, note: row.note?.trim() || undefined };
+    for (const { args, value } of store.getAllQueries(api.moods.range)) {
+      if (!value || row.date < args.from || row.date > args.to) continue;
+      store.setQuery(api.moods.range, args, [...value.filter((r) => r.date !== row.date), saved]);
+    }
+  });
+  return async (row) => {
+    if (isDemo) {
+      setDemo((d) => ({ ...d, moods: { ...d.moods, [row.date]: { ...row, note: row.note?.trim() || undefined } } }));
+      return;
+    }
+    await online(() => upsert(clean(row)));
+  };
+}

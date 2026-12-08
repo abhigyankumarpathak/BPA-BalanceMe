@@ -13,6 +13,8 @@ import { FONTS, tint } from '../themes';
 import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, Link, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
 import { DEFAULT_SETTINGS } from '../../convex/options';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
+import { useSaveMood } from '../data';
+import { todayKey } from '../dates';
 
 const isEmail = (e) => /^\S+@\S+\.\S+$/.test(e.trim());
 // The email is the account's username, so the same address always finds the same account
@@ -288,6 +290,7 @@ function Onboarding({ pending }) {
   const t = useTheme();
   const { setUser, setOnboarding, updateSettings } = useApp();
   const saveName = useMutation(api.users.setName);
+  const saveMood = useSaveMood();
   const [step, setStep] = useState(0);
   const [focusAreas, setFocusAreas] = useState(DEFAULT_SETTINGS.focusAreas);
   const [dailyLimit, setDailyLimit] = useState(DEFAULT_SETTINGS.dailyGoalMinutes);
@@ -305,6 +308,8 @@ function Onboarding({ pending }) {
     }
     try {
       await updateSettings({ dailyGoalMinutes: dailyLimit, focusAreas });
+      // The mood from this step becomes today's check-in on the Reflection tab
+      if (mood) await saveMood({ date: todayKey(), mood });
     } catch {
       setSaving(false);
       setError(true);
