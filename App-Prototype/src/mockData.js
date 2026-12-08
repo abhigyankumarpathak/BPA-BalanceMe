@@ -1,6 +1,6 @@
 // Sample data for the demo account (Jordan). Nothing here comes from a real device or account,
 // and the demo never saves anything.
-import { DEFAULT_SETTINGS } from '../convex/options';
+import { DEFAULT_SETTINGS, isOverPlan, stonesFor } from '../convex/options';
 import { addDays, todayKey } from './dates';
 
 export { FOCUS_AREAS } from '../convex/options';
@@ -59,9 +59,18 @@ const SAMPLE_DAYS = [
   [240, 'evening', ['Boredom', 'Habit'], 3],
 ];
 
+// Jordan's goals. Check-ins for "screen" goals come from the sample logs above; the others
+// use these days (counted back from today). Today is left open so it can be tried out.
+const SAMPLE_GOALS = [
+  { _id: 'g1', title: 'Stay under my screen time plan', kind: 'screen', daysPerWeek: 5 },
+  { _id: 'g2', title: 'Spend 30 minutes offline', kind: 'offline', daysPerWeek: 4, why: 'So I actually hang out with my friends', days: [1, 3, 5, 8, 10, 12, 13] },
+  { _id: 'g3', title: 'Finish a focus session', kind: 'focus', daysPerWeek: 3, why: "So homework doesn't take all night", days: [2, 4, 9, 11] },
+];
+
 // A fresh copy of the demo data, made each time someone opens the demo
 export function makeDemoData() {
   const today = todayKey();
+  const settings = { ...DEFAULT_SETTINGS };
   const screenLogs = {};
   const moods = {};
   SAMPLE_DAYS.forEach(([minutes, busiestTime, triggers, mood], ago) => {
@@ -69,5 +78,15 @@ export function makeDemoData() {
     screenLogs[date] = { date, minutes, busiestTime, triggers };
     if (mood) moods[date] = { date, mood };
   });
-  return { settings: { ...DEFAULT_SETTINGS }, screenLogs, moods };
+
+  const created = Date.now() - 15 * 86400000;
+  const goals = SAMPLE_GOALS.map(({ days, ...g }, i) => ({ ...g, active: true, createdAt: created + i }));
+  const goalCheckins = [];
+  Object.values(screenLogs).forEach((log) => {
+    if (!isOverPlan(log.minutes, settings.dailyGoalMinutes)) goalCheckins.push({ goalId: 'g1', date: log.date, auto: true });
+  });
+  SAMPLE_GOALS.forEach((g) => (g.days || []).forEach((ago) => goalCheckins.push({ goalId: g._id, date: addDays(today, -ago) })));
+  settings.bestStone = stonesFor(goalCheckins.length);
+
+  return { settings, screenLogs, moods, goals, goalCheckins };
 }

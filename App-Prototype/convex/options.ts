@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
   bedtime: "22:00",
   favoriteSwaps: [] as string[],
   recapStyle: "stones",
+  bestStone: 0,
 };
 
 // Screen time logs
@@ -39,6 +40,20 @@ export const TRIGGERS = [
 
 // Mood check-ins
 export const MAX_NOTE = 200;
+
+// Within 5 minutes of the plan counts as on plan
+export const isOverPlan = (minutes: number, plan: number) => minutes - plan > 5;
+
+// Goals
+export const GOAL_KINDS = ["screen", "offline", "focus", "bedtime", "custom"] as const;
+export const MAX_GOALS = 5;
+export const MAX_GOAL_TITLE = 40;
+export const MAX_GOAL_WHY = 80;
+// A new stone at each of these total check-ins. Stones never go away once reached.
+export const MILESTONES = [3, 7, 14, 21, 30, 45, 60];
+export const stonesFor = (total: number) => MILESTONES.filter((m) => total >= m).length;
+// Stones 2, 4 and 6 unlock a new recap card style
+export const STONE_UNLOCKS: Record<number, string> = { 2: "Waves", 4: "Sunrise", 6: "Dots" };
 
 // Dates are always the device's local date as YYYY-MM-DD, sent by the app
 export const isDateKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);

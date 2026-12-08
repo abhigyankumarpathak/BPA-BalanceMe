@@ -23,6 +23,8 @@ export default defineSchema({
     bedtime: v.string(),
     favoriteSwaps: v.array(v.string()),
     recapStyle: v.string(),
+    // Highest stone reached on the goal stack (optional so rows saved before goals still load)
+    bestStone: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   // One screen time log per user per day
@@ -44,4 +46,25 @@ export default defineSchema({
     note: v.optional(v.string()),
     at: v.number(),
   }).index("by_user_date", ["userId", "date"]),
+
+  // Flexible goals, counted in days a week. Removing a goal sets active to false.
+  goals: defineTable({
+    userId: v.id("users"),
+    title: v.string(),
+    why: v.optional(v.string()),
+    kind: v.union(v.literal("screen"), v.literal("offline"), v.literal("focus"), v.literal("bedtime"), v.literal("custom")),
+    daysPerWeek: v.number(),
+    active: v.boolean(),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  // One row per goal per day it was done. auto is set when the app checked it off by itself.
+  goalCheckins: defineTable({
+    userId: v.id("users"),
+    goalId: v.id("goals"),
+    date: v.string(),
+    auto: v.optional(v.boolean()),
+  })
+    .index("by_goal_date", ["goalId", "date"])
+    .index("by_user", ["userId"]),
 });

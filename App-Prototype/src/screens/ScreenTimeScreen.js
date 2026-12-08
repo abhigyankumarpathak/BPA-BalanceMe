@@ -8,7 +8,7 @@ import { FONTS } from '../themes';
 import { Button, Card, Chip, ChipRow, focusRing, Icon, Loading, Row, Screen, ScreenIntro, Sheet, T, Toast } from '../ui';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
-import { useSaveScreenLog, useScreenLogs } from '../data';
+import { stoneMessage, useSaveScreenLog, useScreenLogs } from '../data';
 import { fmt, spoken } from '../mockData';
 
 const BUSIEST = [
@@ -316,8 +316,8 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
     setError(false);
     setSlow(false);
     try {
-      await save({ date, minutes: total, busiestTime: busiest || undefined, triggers }, () => setSlow(true));
-      if (open.current) onSaved();
+      const result = await save({ date, minutes: total, busiestTime: busiest || undefined, triggers }, () => setSlow(true));
+      if (open.current) onSaved(result);
     } catch {
       setError(true);
     }
@@ -417,10 +417,12 @@ export default function ScreenTimeScreen({ tab }) {
         plan={plan}
         date={today}
         onClose={() => setSheet(false)}
-        onSaved={() => {
+        onSaved={(result) => {
           setSheet(false);
           setRunKey((k) => k + 1);
-          setToast('Saved. Thanks for checking in.');
+          // A day at or under plan can check off a goal, and that can add a stone
+          const stone = stoneMessage(result);
+          setToast(stone ? `Saved. ${stone}` : 'Saved. Thanks for checking in.');
         }}
       />
       <Toast message={toast} onDone={() => setToast(null)} />

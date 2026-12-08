@@ -1,14 +1,15 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./_generated/server";
-import { checkDate, requireUser } from "./lib";
-import { MAX_LOG_MINUTES, TRIGGERS } from "./options";
+import { autoCheck, checkDate, getSettingsRow, requireUser } from "./lib";
+import { DEFAULT_SETTINGS, isOverPlan, MAX_LOG_MINUTES, TRIGGERS } from "./options";
 
 const busiestTime = v.optional(
   v.union(v.literal("morning"), v.literal("afternoon"), v.literal("evening"), v.literal("lateNight")),
 );
 
-// Saves a day's screen time, replacing that day's log if there already is one
+// Saves a day's screen time, replacing that day's log if there already is one.
+// Returns the goal stack total and new stone, if the log checked off a goal.
 export const upsert = mutation({
   args: { date: v.string(), minutes: v.number(), busiestTime, triggers: v.array(v.string()) },
   handler: async (ctx, { date, minutes, busiestTime, triggers }) => {
@@ -25,6 +26,10 @@ export const upsert = mutation({
       .unique();
     if (existing) await ctx.db.replace(existing._id, { userId, date, minutes, busiestTime, triggers });
     else await ctx.db.insert("screenLogs", { userId, date, minutes, busiestTime, triggers });
+
+    // A day at or under plan checks off "Stay under my screen time plan" goals
+    const plan = (await getSettingsRow(ctx, userId))?.dailyGoalMinutes ?? DEFAULT_SETTINGS.dailyGoalMinutes;
+    return autoCheck(ctx, userId, "screen", date, !isOverPlan(minutes, plan));
   },
 });
 

@@ -9,9 +9,10 @@ import { TABS } from '../screens';
 import SectionScreen from '../screens/SectionScreen';
 import ScreenTimeScreen from '../screens/ScreenTimeScreen';
 import ReflectionScreen from '../screens/ReflectionScreen';
+import GoalsScreen from '../screens/GoalsScreen';
 
 // Tabs that are built so far; the rest still show their placeholder
-const SCREENS = { 'screen-time': ScreenTimeScreen, reflection: ReflectionScreen };
+const SCREENS = { 'screen-time': ScreenTimeScreen, goals: GoalsScreen, reflection: ReflectionScreen };
 
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();

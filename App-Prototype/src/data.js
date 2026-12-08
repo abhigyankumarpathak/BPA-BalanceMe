@@ -1,6 +1,7 @@
 // Reading and saving the user's logs. Signed-in accounts use Convex; the demo uses its sample data.
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
+import { isOverPlan, stonesFor, STONE_UNLOCKS } from '../convex/options';
 import { online, useApp } from './state';
 
 const byDate = (rows) => Object.fromEntries(rows.map((r) => [r.date, r]));
@@ -28,10 +29,16 @@ export function useSaveScreenLog() {
   });
   return async (row, onSlow) => {
     if (isDemo) {
-      setDemo((d) => ({ ...d, screenLogs: { ...d.screenLogs, [row.date]: row } }));
-      return;
+      let result;
+      setDemo((d) => {
+        const next = { ...d, screenLogs: { ...d.screenLogs, [row.date]: row } };
+        const done = !isOverPlan(row.minutes, d.settings.dailyGoalMinutes);
+        [next.goalCheckins, result] = demoAutoCheck(next, 'screen', row.date, done);
+        return withBestStone(next, result);
+      });
+      return result;
     }
-    await online(() => upsert(clean(row)), onSlow);
+    return online(() => upsert(clean(row)), onSlow);
   };
 }
 
@@ -58,6 +65,139 @@ export function useSaveMood() {
       setDemo((d) => ({ ...d, moods: { ...d.moods, [row.date]: { ...row, note: row.note?.trim() || undefined } } }));
       return;
     }
-    await online(() => upsert(clean(row)), onSlow);
+    return online(() => upsert(clean(row)), onSlow);
+  };
+}
+
+// ---- Goals ----
+
+// Toast text after a check-in that reached a new stone, or null
+export function stoneMessage(result) {
+  if (!result?.newStone) return null;
+  const unlock = STONE_UNLOCKS[result.newStone];
+  const line = `New stone! That's ${result.total} check-ins.`;
+  return unlock ? `${line}\nNew recap card style: ${unlock}.` : line;
+}
+
+// Demo versions of the backend's goal rules (see convex/lib.ts)
+function demoStack(d, extra = 0) {
+  const total = d.goalCheckins.length + extra;
+  const best = d.settings.bestStone ?? 0;
+  const stones = stonesFor(total);
+  return { total, newStone: stones > best ? stones : null };
+}
+function withBestStone(d, result) {
+  if (!result?.newStone) return d;
+  return { ...d, settings: { ...d.settings, bestStone: result.newStone } };
+}
+// Checks off (or takes back the app's own check-offs for) every active goal of a kind on a day
+function demoAutoCheck(d, kind, date, done) {
+  let rows = d.goalCheckins;
+  let changed = false;
+  d.goals
+    .filter((g) => g.active && g.kind === kind)
+    .forEach((g) => {
+      const existing = rows.find((c) => c.goalId === g._id && c.date === date);
+      if (done && !existing) {
+        rows = [...rows, { goalId: g._id, date, auto: true }];
+        changed = true;
+      } else if (!done && existing?.auto) {
+        rows = rows.filter((c) => c !== existing);
+        changed = true;
+      }
+    });
+  const result = changed && done ? demoStack({ ...d, goalCheckins: rows }) : null;
+  return [rows, result];
+}
+
+// Active goals with this week's count, sorted oldest first. undefined while loading.
+export function useGoals(from, to, today) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.goals.list, live ? { from, to, today } : 'skip');
+  if (isDemo) {
+    return demo.goals
+      .filter((g) => g.active)
+      .map((g) => {
+        const days = demo.goalCheckins.filter((c) => c.goalId === g._id && c.date >= from && c.date <= to);
+        return { ...g, weekCount: days.length, doneToday: days.some((c) => c.date === today) };
+      });
+  }
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+// Total check-ins and the best stone. undefined while loading.
+export function useStack() {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.goals.stack, live ? {} : 'skip');
+  if (isDemo) return { total: demo.goalCheckins.length, bestStone: demo.settings.bestStone ?? 0 };
+  if (!live) return { total: 0, bestStone: 0 };
+  return remote === undefined ? undefined : remote || { total: 0, bestStone: 0 };
+}
+
+export function useGoalActions() {
+  const { isDemo, setDemo } = useApp();
+  const addRemote = useMutation(api.goals.add);
+  const updateRemote = useMutation(api.goals.update);
+  const removeRemote = useMutation(api.goals.remove).withOptimisticUpdate((store, { goalId }) => {
+    for (const { args, value } of store.getAllQueries(api.goals.list)) {
+      if (value) store.setQuery(api.goals.list, args, value.filter((g) => g._id !== goalId));
+    }
+  });
+  // The check shows right away; Convex puts it back if the save fails
+  const toggleRemote = useMutation(api.goals.toggle).withOptimisticUpdate((store, { goalId, date }) => {
+    let delta = 0;
+    for (const { args, value } of store.getAllQueries(api.goals.list)) {
+      if (!value) continue;
+      store.setQuery(
+        api.goals.list,
+        args,
+        value.map((g) => {
+          if (g._id !== goalId || date < args.from || date > args.to) return g;
+          const was = date === args.today ? g.doneToday : false;
+          delta = was ? -1 : 1;
+          return { ...g, doneToday: date === args.today ? !was : g.doneToday, weekCount: g.weekCount + delta };
+        }),
+      );
+    }
+    const stack = store.getQuery(api.goals.stack, {});
+    if (stack && delta) store.setQuery(api.goals.stack, {}, { ...stack, total: stack.total + delta });
+  });
+
+  if (isDemo) {
+    return {
+      add: async (goal) =>
+        setDemo((d) => ({
+          ...d,
+          goals: [...d.goals, { ...goal, why: goal.why?.trim() || undefined, _id: `g${Date.now()}`, active: true, createdAt: Date.now() }],
+        })),
+      update: async ({ goalId, ...fields }) =>
+        setDemo((d) => ({
+          ...d,
+          goals: d.goals.map((g) => (g._id === goalId ? { ...g, ...fields, why: fields.why?.trim() || undefined } : g)),
+        })),
+      remove: async (goalId) =>
+        setDemo((d) => ({ ...d, goals: d.goals.map((g) => (g._id === goalId ? { ...g, active: false } : g)) })),
+      toggle: async (goalId, date) => {
+        let result;
+        setDemo((d) => {
+          const existing = d.goalCheckins.find((c) => c.goalId === goalId && c.date === date);
+          if (existing) {
+            result = { done: false, total: d.goalCheckins.length - 1, newStone: null };
+            return { ...d, goalCheckins: d.goalCheckins.filter((c) => c !== existing) };
+          }
+          const next = { ...d, goalCheckins: [...d.goalCheckins, { goalId, date }] };
+          result = { done: true, ...demoStack(next) };
+          return withBestStone(next, result);
+        });
+        return result;
+      },
+    };
+  }
+  return {
+    add: (goal) => online(() => addRemote(clean({ ...goal, why: goal.why?.trim() || undefined }))),
+    update: ({ goalId, ...fields }) => online(() => updateRemote(clean({ goalId, ...fields, why: fields.why?.trim() || undefined }))),
+    remove: (goalId) => online(() => removeRemote({ goalId })),
+    toggle: (goalId, date) => online(() => toggleRemote({ goalId, date })),
   };
 }

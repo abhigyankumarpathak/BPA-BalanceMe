@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as goals from "../goals.js";
 import type * as lib from "../lib.js";
 import type * as moods from "../moods.js";
 import type * as options from "../options.js";
@@ -24,6 +25,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  goals: typeof goals;
   lib: typeof lib;
   moods: typeof moods;
   options: typeof options;

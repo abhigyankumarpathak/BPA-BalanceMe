@@ -1,6 +1,6 @@
 // App state. Signed-in accounts read and save everything in Convex. The demo account (Jordan)
 // uses sample data that lives only in memory, so it works with no internet.
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../convex/_generated/api';
@@ -54,7 +54,13 @@ export function AppProvider({ children, initialUser = null }) {
   const [user, setUser] = useState(initialUser);
   // True between creating an account and finishing onboarding
   const [onboarding, setOnboarding] = useState(false);
-  const [demo, setDemo] = useState(makeDemoData);
+  const [demo, setDemoState] = useState(makeDemoData);
+  // The latest demo data, so changes made one right after another all build on each other
+  const demoRef = useRef(demo);
+  const setDemo = (next) => {
+    demoRef.current = typeof next === 'function' ? next(demoRef.current) : next;
+    setDemoState(demoRef.current);
+  };
 
   const isDemo = !!user?.demo;
   // Read and save in Convex (also during onboarding, before `user` is set)
@@ -92,6 +98,7 @@ export function AppProvider({ children, initialUser = null }) {
     isDemo,
     live,
     demo,
+    demoRef,
     setDemo,
     settings,
     updateSettings,
