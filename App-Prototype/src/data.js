@@ -201,3 +201,37 @@ export function useGoalActions() {
     toggle: (goalId, date) => online(() => toggleRemote({ goalId, date })),
   };
 }
+
+// ---- Focus sessions ----
+
+// Sessions between two dates, oldest first. undefined while loading.
+export function useFocusSessions(from, to) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.focus.range, live ? { from, to } : 'skip');
+  if (isDemo) return inRange(demo.focusSessions, from, to);
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+export function useSaveFocusSession() {
+  const { isDemo, setDemo } = useApp();
+  const saveRemote = useMutation(api.focus.save).withOptimisticUpdate((store, row) => {
+    for (const { args, value } of store.getAllQueries(api.focus.range)) {
+      if (!value || row.date < args.from || row.date > args.to) continue;
+      store.setQuery(api.focus.range, args, [...value, row]);
+    }
+  });
+  return async (row) => {
+    if (isDemo) {
+      let result = null;
+      setDemo((d) => {
+        let next = { ...d, focusSessions: [...d.focusSessions, row] };
+        if (!row.completed) return next;
+        [next.goalCheckins, result] = demoAutoCheck(next, 'focus', row.date, true);
+        return withBestStone(next, result);
+      });
+      return result;
+    }
+    return online(() => saveRemote(row));
+  };
+}

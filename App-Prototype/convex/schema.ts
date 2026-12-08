@@ -67,4 +67,16 @@ export default defineSchema({
   })
     .index("by_goal_date", ["goalId", "date"])
     .index("by_user", ["userId"]),
+
+  // Focus sessions of a minute or longer. completed is false when ended early.
+  focusSessions: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    startedAt: v.number(),
+    plannedMinutes: v.number(),
+    actualMinutes: v.number(),
+    sound: v.union(v.literal("rain"), v.literal("forest"), v.literal("lofi"), v.literal("none")),
+    completed: v.boolean(),
+    roomKey: v.optional(v.string()),
+  }).index("by_user_date", ["userId", "date"]),
 });

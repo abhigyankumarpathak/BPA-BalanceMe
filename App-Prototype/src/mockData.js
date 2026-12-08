@@ -88,5 +88,21 @@ export function makeDemoData() {
   SAMPLE_GOALS.forEach((g) => (g.days || []).forEach((ago) => goalCheckins.push({ goalId: g._id, date: addDays(today, -ago) })));
   settings.bestStone = stonesFor(goalCheckins.length);
 
-  return { settings, screenLogs, moods, goals, goalCheckins };
+  // Focus sessions: [days ago, hour started, planned, actual, sound]. The finished ones match
+  // the days the focus goal above was checked off.
+  const focusSessions = [
+    [13, 16, 25, 25, 'lofi'],
+    [11, 19, 25, 25, 'rain'],
+    [9, 17, 45, 45, 'rain'],
+    [6, 20, 25, 14, 'forest'],
+    [4, 16, 25, 25, 'rain'],
+    [2, 19, 15, 15, 'lofi'],
+    [1, 18, 25, 9, 'rain'],
+  ].map(([ago, hour, plannedMinutes, actualMinutes, sound]) => {
+    const date = addDays(today, -ago);
+    const startedAt = new Date(`${date}T${String(hour).padStart(2, '0')}:00:00`).getTime();
+    return { date, startedAt, plannedMinutes, actualMinutes, sound, completed: actualMinutes === plannedMinutes };
+  });
+
+  return { settings, screenLogs, moods, goals, goalCheckins, focusSessions };
 }

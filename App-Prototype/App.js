@@ -15,6 +15,7 @@ import { DEMO_USER } from './src/mockData';
 import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
 import BottomTabs from './src/navs/BottomTabs';
+import { FocusProvider } from './src/focus';
 
 const isWeb = Platform.OS === 'web';
 // On the web, ?demo=1 skips the login screens
@@ -25,12 +26,15 @@ function MainApp() {
   return (
     // Sheets and toasts open inside the PortalHost, so they stay within the phone frame on a computer
     <PortalHost>
-      <BottomTabs onProfile={() => setProfile(true)} />
-      {profile && (
-        <View style={StyleSheet.absoluteFill}>
-          <ProfileScreen onClose={() => setProfile(false)} />
-        </View>
-      )}
+      {/* A focus session keeps running while you switch tabs */}
+      <FocusProvider>
+        <BottomTabs onProfile={() => setProfile(true)} />
+        {profile && (
+          <View style={StyleSheet.absoluteFill}>
+            <ProfileScreen onClose={() => setProfile(false)} />
+          </View>
+        )}
+      </FocusProvider>
     </PortalHost>
   );
 }

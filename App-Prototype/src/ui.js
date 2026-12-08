@@ -518,7 +518,7 @@ export function Sheet({ visible, title, onClose, children }) {
 }
 
 // Short message at the bottom of the screen that goes away by itself
-export function Toast({ message, onDone }) {
+export function Toast({ message, onDone, tone }) {
   const t = useTheme();
   const done = useRef(onDone);
   done.current = onDone;
@@ -547,7 +547,7 @@ export function Toast({ message, onDone }) {
             boxShadow: '0px 8px 24px rgba(22, 64, 61, 0.25)',
           }}
         >
-          <Icon name="checkmark-circle" size={20} color={t.pop} />
+          <Icon name={tone === 'error' ? 'alert-circle' : 'checkmark-circle'} size={20} color={t.pop} />
           <Text style={{ flexShrink: 1, color: '#ffffff', fontFamily: FONTS.bold, fontSize: 14, lineHeight: 19 }}>{message}</Text>
         </View>
       </View>

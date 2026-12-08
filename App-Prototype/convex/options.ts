@@ -55,5 +55,8 @@ export const stonesFor = (total: number) => MILESTONES.filter((m) => total >= m)
 // Stones 2, 4 and 6 unlock a new recap card style
 export const STONE_UNLOCKS: Record<number, string> = { 2: "Waves", 4: "Sunrise", 6: "Dots" };
 
+// Focus sessions
+export const FOCUS_LENGTHS = [15, 25, 45];
+
 // Dates are always the device's local date as YYYY-MM-DD, sent by the app
 export const isDateKey = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);

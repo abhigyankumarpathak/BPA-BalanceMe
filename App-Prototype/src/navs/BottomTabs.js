@@ -10,9 +10,39 @@ import SectionScreen from '../screens/SectionScreen';
 import ScreenTimeScreen from '../screens/ScreenTimeScreen';
 import ReflectionScreen from '../screens/ReflectionScreen';
 import GoalsScreen from '../screens/GoalsScreen';
+import FocusScreen from '../screens/FocusScreen';
+import { clock, useFocus, useNow } from '../focus';
 
 // Tabs that are built so far; the rest still show their placeholder
-const SCREENS = { 'screen-time': ScreenTimeScreen, goals: GoalsScreen, reflection: ReflectionScreen };
+const SCREENS = { 'screen-time': ScreenTimeScreen, goals: GoalsScreen, focus: FocusScreen, reflection: ReflectionScreen };
+
+// Small pill above the tab bar while a focus session runs and you're on another tab
+function FocusPill({ onPress }) {
+  const t = useTheme();
+  const focus = useFocus();
+  const { phase } = focus.session;
+  const now = useNow(phase === 'running');
+  if (phase !== 'running' && phase !== 'paused') return null;
+  const left = clock(focus.leftMs(now));
+  return (
+    <View style={{ alignItems: 'center', paddingVertical: 8, backgroundColor: t.bg }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${phase === 'paused' ? 'Paused' : 'Focusing'}, ${Math.ceil(focus.leftMs(now) / 60000)} minutes left. Go to Focus.`}
+        style={({ focused }) => [
+          { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, borderRadius: 999, backgroundColor: t.ink },
+          focusRing(t, focused),
+        ]}
+      >
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.pop }} />
+        <Text style={{ color: '#ffffff', fontFamily: FONTS.bold, fontSize: 14 }}>
+          {phase === 'paused' ? 'Paused' : 'Focusing'} · {left} left
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();
@@ -24,6 +54,7 @@ export default function BottomTabs({ onProfile }) {
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
       <Header onProfile={onProfile} />
       {Built ? <Built key={active} tab={TABS[active]} /> : <SectionScreen key={active} index={active} />}
+      {TABS[active].key !== 'focus' && <FocusPill onPress={() => setActive(TABS.findIndex((x) => x.key === 'focus'))} />}
       <View
         accessibilityRole="tablist"
         style={{
