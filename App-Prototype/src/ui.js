@@ -1,4 +1,6 @@
 // Shared building blocks used by every screen.
+// Design rules: cards are white with a soft shadow (no border), mint is for the one callout on a screen,
+// teal is for actions, and the pop color is for small accents only (progress, rings, the active tab).
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,12 +29,15 @@ export const focusRing = (t, focused) =>
     ? { outlineStyle: 'solid', outlineWidth: 3, outlineColor: t.pop, outlineOffset: 2 }
     : null;
 
+// One spacing scale for every screen: page edge 20, 16 between cards, 20 inside a card, 12 between things in a card
+export const SPACE = { page: 20, gap: 16, card: 20, inner: 12 };
+
 export function Screen({ children, style }) {
   const t = useTheme();
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={[{ padding: 20, paddingBottom: 32, gap: 16 }, style]}
+      contentContainerStyle={[{ padding: SPACE.page, paddingTop: 8, paddingBottom: 40, gap: SPACE.gap }, style]}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -45,11 +50,12 @@ export function T({ variant = 'body', weight, style, children, ...rest }) {
   const v = {
     big: { fontSize: 40, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.5 },
     title: { fontSize: 28, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.3 },
-    h2: { fontSize: 19, fontFamily: FONTS.head, color: t.text },
+    h2: { fontSize: 18, fontFamily: FONTS.head, color: t.text },
     body: { fontSize: 15, fontFamily: FONTS.regular, color: t.text, lineHeight: 22 },
     muted: { fontSize: 14, fontFamily: FONTS.regular, color: t.muted, lineHeight: 20 },
-    small: { fontSize: 12, fontFamily: FONTS.regular, color: t.muted, lineHeight: 17 },
-    label: { fontSize: 12, fontFamily: FONTS.heavy, color: t.muted, textTransform: 'uppercase', letterSpacing: 1 },
+    small: { fontSize: 13, fontFamily: FONTS.regular, color: t.muted, lineHeight: 18 },
+    // labels above fields and option rows
+    label: { fontSize: 13, fontFamily: FONTS.bold, color: t.text, lineHeight: 18 },
   }[variant];
   return (
     <Text style={[v, weight && { fontFamily: FONTS[weight] }, style]} {...rest}>
@@ -65,17 +71,15 @@ export function Icon({ name, size = 22, color, style }) {
 
 export function Card({ children, style, tone = 'surface' }) {
   const t = useTheme();
-  const bg = { surface: t.surface, mint: t.mint, sage: t.sageSoft, peach: t.peachSoft }[tone];
+  const bg = { surface: t.surface, mint: t.mint }[tone] || t.surface;
   return (
     <View
       style={[
         {
           backgroundColor: bg,
           borderRadius: t.radius,
-          padding: 18,
-          gap: 12,
-          borderWidth: tone === 'surface' ? 1 : 0,
-          borderColor: t.line,
+          padding: SPACE.card,
+          gap: SPACE.inner,
           boxShadow: tone === 'surface' ? t.shadow : undefined,
         },
         style,
@@ -90,7 +94,7 @@ export function Row({ children, style, gap = 12 }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
-export function Button({ title, onPress, variant = 'primary', icon, disabled, style, small }) {
+export function Button({ title, onPress, variant = 'primary', icon, iconRight, disabled, style, small }) {
   const t = useTheme();
   const v = {
     primary: { bg: t.primary, fg: t.onPrimary, border: t.primary },
@@ -116,7 +120,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
           justifyContent: 'center',
           gap: 8,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-          boxShadow: variant === 'primary' ? '0px 6px 16px rgba(31, 95, 91, 0.22)' : undefined,
+          boxShadow: variant === 'primary' && !disabled ? '0px 4px 12px rgba(31, 95, 91, 0.18)' : undefined,
         },
         focusRing(t, focused),
         style,
@@ -124,6 +128,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
     >
       {icon && <Icon name={icon} size={small ? 16 : 18} color={v.fg} />}
       <Text style={{ color: v.fg, fontFamily: FONTS.bold, fontSize: small ? 14 : 16 }}>{title}</Text>
+      {iconRight && <Icon name={iconRight} size={small ? 16 : 18} color={v.fg} />}
     </Pressable>
   );
 }
@@ -132,14 +137,14 @@ export function Field({ label, error, style, multiline, value, ...props }) {
   const t = useTheme();
   return (
     <View style={[{ gap: 6 }, style]}>
-      {label && <T variant="small" weight="bold" style={{ color: t.text }}>{label}</T>}
+      {label && <T variant="label">{label}</T>}
       <TextInput
         value={value}
         placeholderTextColor={t.hint}
         accessibilityLabel={label}
         multiline={multiline}
         style={{
-          minHeight: multiline ? 96 : 52,
+          minHeight: multiline ? 84 : 52,
           borderRadius: 14,
           borderWidth: 1.5,
           borderColor: error ? t.error : t.line,
@@ -160,7 +165,8 @@ export function Field({ label, error, style, multiline, value, ...props }) {
   );
 }
 
-export function Chip({ label, selected, onPress, icon, disabled, a11yLabel }) {
+// `block` makes a full-width option row, for lists of longer choices
+export function Chip({ label, selected, onPress, icon, disabled, a11yLabel, block }) {
   const t = useTheme();
   return (
     <Pressable
@@ -182,12 +188,132 @@ export function Chip({ label, selected, onPress, icon, disabled, a11yLabel }) {
           backgroundColor: selected ? t.primary : t.mint,
           opacity: disabled ? 0.5 : 1,
         },
+        block && { alignSelf: 'stretch', borderRadius: 14, minHeight: 48 },
         focusRing(t, focused),
       ]}
     >
       {icon && <Icon name={icon} size={16} color={selected ? t.onPrimary : t.text} />}
-      <Text style={{ color: selected ? t.onPrimary : t.text, fontFamily: FONTS.semibold, fontSize: 14 }}>{label}</Text>
+      <Text style={{ flexShrink: 1, color: selected ? t.onPrimary : t.text, fontFamily: FONTS.semibold, fontSize: 14 }}>{label}</Text>
+      {block && selected && <Icon name="checkmark" size={18} color={t.onPrimary} style={{ marginLeft: 'auto' }} />}
     </Pressable>
+  );
+}
+
+// Pick one from a short list of options, laid out in one even row
+export function Segmented({ options, value, onChange, label }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 8 }}>
+      {label ? <T variant="label">{label}</T> : null}
+      <View role="radiogroup" aria-label={label} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: t.mint }}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={String(o.value)}
+              onPress={() => onChange(o.value)}
+              accessibilityRole="radio"
+              role="radio"
+              aria-checked={on}
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={o.a11y || o.label}
+              style={({ focused }) => [
+                // grow from the label's own width, so a longer label like "No sound" never gets cut off
+                { flexGrow: 1, flexBasis: 'auto', minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? t.primary : 'transparent' },
+                focusRing(t, focused),
+              ]}
+            >
+              <Text numberOfLines={1} style={{ color: on ? t.onPrimary : t.text, fontFamily: FONTS.semibold, fontSize: 14 }}>{o.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+// A label with its controls underneath
+export function Group({ label, hint, children }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {label ? <T variant="label">{label}</T> : null}
+      {children}
+      {hint ? <T variant="small">{hint}</T> : null}
+    </View>
+  );
+}
+
+// Teal text action, for "See all" style links. Still 44px tall to tap.
+export function TextButton({ title, onPress, icon, leadIcon, label, expanded, style }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-expanded={expanded}
+      hitSlop={4}
+      style={({ focused }) => [
+        { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 2, borderRadius: 10 },
+        focusRing(t, focused),
+        style,
+      ]}
+    >
+      {leadIcon && <Icon name={leadIcon} size={18} color={t.primary} />}
+      <Text style={{ color: t.primary, fontFamily: FONTS.bold, fontSize: 15 }}>{title}</Text>
+      {icon && <Icon name={icon} size={18} color={t.primary} />}
+    </Pressable>
+  );
+}
+
+// Section title with an optional action on the right
+export function SectionHeader({ title, sub, action }) {
+  return (
+    <Row style={{ alignItems: 'center', marginTop: 8 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T variant="h2" accessibilityRole="header">{title}</T>
+        {sub ? <T variant="muted" aria-live="polite">{sub}</T> : null}
+      </View>
+      {action}
+    </Row>
+  );
+}
+
+export function Divider() {
+  const t = useTheme();
+  return <View style={{ height: 1, backgroundColor: t.line }} />;
+}
+
+// Quiet line of extra info that sits on the page, not in a card
+export function QuietRow({ icon, children }) {
+  const t = useTheme();
+  return (
+    <Row gap={10} style={{ paddingHorizontal: 4 }}>
+      {icon && <Icon name={icon} size={18} color={t.muted} />}
+      <T variant="muted" style={{ flex: 1 }} aria-live="polite">{children}</T>
+    </Row>
+  );
+}
+
+export const SAVE_ERROR = "Couldn't save. Check your connection and try again.";
+
+// Error message box, announced as soon as it shows
+export function ErrorNote({ children = SAVE_ERROR }) {
+  const t = useTheme();
+  return (
+    <View aria-live="assertive" accessibilityLiveRegion="assertive" style={{ padding: 12, borderRadius: 14, backgroundColor: t.surface, borderWidth: 1.5, borderColor: t.error }}>
+      <T variant="small" weight="semibold" style={{ color: t.error }}>{children}</T>
+    </View>
+  );
+}
+
+// Inline error text inside a form
+export function ErrorText({ children = SAVE_ERROR }) {
+  const t = useTheme();
+  return (
+    <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">
+      {children}
+    </T>
   );
 }
 
@@ -208,13 +334,11 @@ export function PopChip({ label, icon }) {
         paddingHorizontal: 12,
         paddingVertical: 5,
         borderRadius: 999,
-        backgroundColor: tint(t.pop, 0.22),
-        borderWidth: 1.5,
-        borderColor: t.pop,
+        backgroundColor: tint(t.pop, 0.25),
       }}
     >
       {icon && <Icon name={icon} size={14} color={t.text} />}
-      <Text style={{ color: t.text, fontFamily: FONTS.bold, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: t.text, fontFamily: FONTS.semibold, fontSize: 13 }}>{label}</Text>
     </View>
   );
 }
@@ -255,13 +379,13 @@ export function ToggleRow({ title, subtitle, value, onValueChange, icon }) {
   );
 }
 
-// Progress bars use the pop color
-export function Progress({ value, height = 8 }) {
+// Progress bars use the pop color unless a card already has its pop accent somewhere else
+export function Progress({ value, height = 8, color }) {
   const t = useTheme();
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
     <View style={{ height, borderRadius: height, backgroundColor: t.mint, overflow: 'hidden' }}>
-      <View style={{ width: `${pct}%`, height: '100%', borderRadius: height, backgroundColor: t.pop }} />
+      <View style={{ width: `${pct}%`, height: '100%', borderRadius: height, backgroundColor: color || t.pop }} />
     </View>
   );
 }
@@ -347,9 +471,9 @@ export function Disclaimer() {
 export function ScreenIntro({ title, desc }) {
   const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6, marginBottom: 8 }}>
       <PopChip label={date} icon="calendar-outline" />
-      <T variant="title" accessibilityRole="header">{title}</T>
+      <T variant="title" accessibilityRole="header" style={{ marginTop: 4 }}>{title}</T>
       <T variant="muted">{desc}</T>
     </View>
   );
@@ -373,7 +497,7 @@ export function Loading({ heights = [200] }) {
   if (!offline) return heights.map((h, i) => <Skeleton key={i} height={h} />);
   return (
     <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 28 }}>
-      <IconBubble name="cloud-offline-outline" tone="peach" size={26} box={56} />
+      <IconBubble name="cloud-offline-outline" size={26} box={56} />
       <T variant="h2" accessibilityRole="header" style={{ textAlign: 'center' }}>You're offline</T>
       <T variant="muted" style={{ textAlign: 'center', maxWidth: 280 }} aria-live="polite">
         We can't load your data right now. Check your connection, then try again.
@@ -664,7 +788,7 @@ export function HeaderButton({ icon, label, onPress }) {
       accessibilityLabel={label}
       hitSlop={10}
       style={({ focused }) => [
-        { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface, borderWidth: 1, borderColor: t.line },
+        { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface },
         focusRing(t, focused),
       ]}
     >

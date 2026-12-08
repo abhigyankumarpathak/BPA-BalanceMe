@@ -81,18 +81,17 @@ export default function BottomTabs({ onProfile }) {
               aria-selected={on}
               accessibilityLabel={tab.title}
               style={({ focused }) => [
-                { flex: 1, alignItems: 'center', gap: 4, minHeight: 56, paddingTop: 0 },
+                { flex: 1, alignItems: 'center', gap: 4, minHeight: 56, paddingTop: 8 },
                 focusRing(t, focused),
               ]}
             >
-              {/* Active-tab indicator in the user's pop color */}
-              <View style={{ width: 28, height: 3, borderRadius: 2, backgroundColor: on ? t.pop : 'transparent', marginBottom: 5 }} />
+              {/* Active tab: a soft pill in the user's pop color */}
               <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: on ? tint(t.pop, 0.3) : 'transparent' }}>
                 <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
               </View>
               <Text
                 numberOfLines={1}
-                style={{ fontSize: 11, fontFamily: on ? FONTS.heavy : FONTS.semibold, color: on ? t.primary : t.muted }}
+                style={{ fontSize: 11, fontFamily: on ? FONTS.bold : FONTS.semibold, color: on ? t.primary : t.muted }}
               >
                 {tab.short}
               </Text>

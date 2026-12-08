@@ -9,8 +9,8 @@ import {
 } from '@convex-dev/auth/methods/username-password/react';
 import { api } from '../../convex/_generated/api';
 import { useApp, useTheme } from '../state';
-import { FONTS, tint } from '../themes';
-import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, Link, MoodPicker, Row, Screen, T, Wordmark } from '../ui';
+import { FONTS } from '../themes';
+import { BrandMark, Button, Card, Chip, ChipRow, Disclaimer, Field, focusRing, goToWebsite, Icon, IconBubble, Link, MoodPicker, Row, Screen, Segmented, T, Wordmark } from '../ui';
 import { DEFAULT_SETTINGS } from '../../convex/options';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 import { useSaveMood } from '../data';
@@ -81,7 +81,7 @@ function Shell({ children, onBack }) {
           <Text style={{ color: t.primary, fontFamily: FONTS.bold, fontSize: 16 }}>Back</Text>
         </Pressable>
       )}
-      <Screen style={{ paddingBottom: insets.bottom + 32, gap: 18 }}>{children}</Screen>
+      <Screen style={{ paddingBottom: insets.bottom + 32, gap: 16 }}>{children}</Screen>
     </KeyboardAvoidingView>
   );
 }
@@ -104,7 +104,7 @@ function Welcome({ go }) {
         <Text style={{ color: t.primary, fontFamily: FONTS.bold, fontSize: 15 }}>Website</Text>
       </Pressable>
       <View style={{ alignItems: 'center', gap: 14, marginTop: 4 }}>
-        <View style={{ width: 132, height: 132, borderRadius: 66, backgroundColor: t.mint, borderWidth: 3, borderColor: tint(t.pop, 0.55), alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 128, height: 128, borderRadius: 64, backgroundColor: t.mint, alignItems: 'center', justifyContent: 'center' }}>
           <BrandMark size={76} />
         </View>
         <Wordmark size={38} />
@@ -116,20 +116,20 @@ function Welcome({ go }) {
       </View>
       <Card>
         {[
-          ['bar-chart-outline', 'See where your time really goes', 'mint'],
-          ['flag-outline', 'Set flexible goals that fit your life', 'peach'],
-          ['happy-outline', 'Check in with how you feel', 'mint'],
-          ['notifications-outline', 'Get kind nudges, not guilt trips', 'peach'],
-        ].map(([icon, label, tone]) => (
+          ['bar-chart-outline', 'See where your time really goes'],
+          ['flag-outline', 'Set flexible goals that fit your life'],
+          ['happy-outline', 'Check in with how you feel'],
+          ['notifications-outline', 'Get kind nudges, not guilt trips'],
+        ].map(([icon, label]) => (
           <Row key={label}>
-            <IconBubble name={icon} tone={tone} />
+            <IconBubble name={icon} />
             <T weight="semibold" style={{ flex: 1 }}>{label}</T>
           </Row>
         ))}
       </Card>
       <Button title="Create an account" onPress={() => go('signup')} />
       <Button title="I already have an account" variant="secondary" onPress={() => go('login')} />
-      <Button title="Skip login and look around" variant="ghost" icon="arrow-forward" onPress={() => setUser(DEMO_USER)} />
+      <Button title="Skip login and look around" variant="ghost" iconRight="arrow-forward" onPress={() => setUser(DEMO_USER)} />
       <Disclaimer />
     </Shell>
   );
@@ -338,11 +338,7 @@ function Onboarding({ pending }) {
       title: 'Pick a daily screen time goal',
       sub: 'This is a starting point, not a rule. You can change it anytime.',
       body: (
-        <ChipRow>
-          {LIMITS.map((m) => (
-            <Chip key={m} label={fmt(m)} selected={m === dailyLimit} onPress={() => setDailyLimit(m)} />
-          ))}
-        </ChipRow>
+        <Segmented value={dailyLimit} onChange={setDailyLimit} options={LIMITS.map((m) => ({ value: m, label: fmt(m) }))} />
       ),
     },
     {
@@ -368,7 +364,7 @@ function Onboarding({ pending }) {
           <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= step ? t.pop : t.mint }} />
         ))}
       </Row>
-      <T variant="label">Step {step + 1} of {steps.length}</T>
+      <T variant="small" weight="semibold">Step {step + 1} of {steps.length}</T>
       <View style={{ gap: 6 }}>
         <T variant="title">{s.title}</T>
         <T variant="muted">{s.sub}</T>
@@ -381,7 +377,8 @@ function Onboarding({ pending }) {
       )}
       <Button
         title={last ? (saving ? 'Saving…' : 'Start using BalanceMe') : 'Next'}
-        icon={last ? 'leaf' : 'arrow-forward'}
+        icon={last ? 'leaf' : undefined}
+        iconRight={last ? undefined : 'arrow-forward'}
         disabled={saving}
         onPress={() => (last ? finish() : setStep(step + 1))}
       />
