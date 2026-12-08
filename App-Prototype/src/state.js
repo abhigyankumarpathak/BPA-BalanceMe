@@ -1,6 +1,6 @@
 // App state. Signed-in accounts read and save everything in Convex. The demo account (Jordan)
 // uses sample data that lives only in memory, so it works with no internet.
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../convex/_generated/api';
@@ -15,18 +15,37 @@ export const useTheme = () => useContext(ThemeContext);
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
-// Runs a save against the backend, but fails fast instead of waiting forever when offline
-export async function online(save) {
+// Runs a save against the backend. Offline, it fails right away (nothing is sent).
+// On a slow connection the save stays queued and still lands later, so with `onSlow` it calls
+// onSlow after 10 seconds and keeps waiting; without it, it gives up with an error.
+export const SLOW_SAVE = "Still saving. Check your connection. It'll finish once you're back online.";
+export async function online(save, onSlow) {
   if (!convex.connectionState().isWebSocketConnected) throw new Error('offline');
   let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error('timeout')), 10000);
+  const slow = new Promise((_, reject) => {
+    timer = setTimeout(() => (onSlow ? onSlow() : reject(new Error('timeout'))), 10000);
   });
   try {
-    return await Promise.race([save(), timeout]);
+    return await Promise.race([save(), slow]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+// True once a signed-in account has had no connection to the backend for a few seconds.
+// Changing `attempt` (the Try again button) starts the wait over.
+export function useOffline(attempt = 0) {
+  const { live } = useApp();
+  const [connected, setConnected] = useState(() => convex.connectionState().isWebSocketConnected);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => convex.subscribeToConnectionState((s) => setConnected(s.isWebSocketConnected)), []);
+  useEffect(() => {
+    setWaited(false);
+    if (connected) return undefined;
+    const id = setTimeout(() => setWaited(true), 4000);
+    return () => clearTimeout(id);
+  }, [connected, attempt]);
+  return live && !connected && waited;
 }
 
 export function AppProvider({ children, initialUser = null }) {

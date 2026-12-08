@@ -1,11 +1,11 @@
 // Screen Time: today's time next to the plan, the last 7 days, and a sheet to log today's total
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { MAX_LOG_MINUTES, TRIGGERS } from '../../convex/options';
-import { useApp, useTheme } from '../state';
+import { SLOW_SAVE, useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, focusRing, Icon, Row, Screen, ScreenIntro, Sheet, Skeleton, T, Toast } from '../ui';
+import { Button, Card, Chip, ChipRow, focusRing, Icon, Loading, Row, Screen, ScreenIntro, Sheet, T, Toast } from '../ui';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { useSaveScreenLog, useScreenLogs } from '../data';
@@ -151,7 +151,7 @@ function DayBar({ date, log, plan, max, height, progress, selected, isToday, onP
             }}
           />
         ) : (
-          <View style={{ width: 24, height: 10, borderRadius: 4, borderWidth: 1.5, borderColor: t.sage }} />
+          <View style={{ width: 24, height: 10, borderRadius: 4, borderWidth: 1.5, borderColor: t.muted }} />
         )}
       </View>
       <Text
@@ -174,7 +174,8 @@ function WeekCard({ days, logs, plan, today, runKey }) {
   const [selected, setSelected] = useState(null);
   const height = 140;
   const logged = days.map((d) => logs[d]).filter(Boolean);
-  const max = Math.max(plan * 1.3, ...logged.map((l) => l.minutes * 1.08));
+  // A steady 0 to 6h scale (taller only when a day goes past 6h), so the plan line moves when the plan changes
+  const max = Math.max(360, ...logged.map((l) => l.minutes)) * 1.08;
   const planY = height - (plan / max) * height;
   const elapsed = useElapsed(runKey, 400 + 6 * 40);
 
@@ -247,7 +248,7 @@ function WeekCard({ days, logs, plan, today, runKey }) {
           <T variant="muted">Your week fills in as you log.</T>
         ) : (
           <T variant="muted">
-            Under your plan on {under} of {logged.length} logged {logged.length === 1 ? 'day' : 'days'}.
+            At or under your plan on {under} of {logged.length} logged {logged.length === 1 ? 'day' : 'days'}.
           </T>
         )}
         {busiest && (
@@ -301,6 +302,10 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
   const [triggers, setTriggers] = useState(existing?.triggers ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  const [slow, setSlow] = useState(false);
+  // A slow save can land after the sheet was closed, so only react if it's still open
+  const open = useRef(visible);
+  open.current = visible;
 
   const total = Math.min(MAX_LOG_MINUTES, hours * 60 + mins);
   const toggleTrigger = (tr) =>
@@ -309,13 +314,15 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
   const submit = async () => {
     setSaving(true);
     setError(false);
+    setSlow(false);
     try {
-      await save({ date, minutes: total, busiestTime: busiest || undefined, triggers });
-      onSaved();
+      await save({ date, minutes: total, busiestTime: busiest || undefined, triggers }, () => setSlow(true));
+      if (open.current) onSaved();
     } catch {
       setError(true);
     }
     setSaving(false);
+    setSlow(false);
   };
 
   return (
@@ -358,6 +365,11 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
           Couldn't save. Check your connection and try again.
         </T>
       )}
+      {slow && (
+        <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">
+          {SLOW_SAVE}
+        </T>
+      )}
       <Button title={saving ? 'Saving…' : 'Save'} onPress={submit} disabled={saving} />
       <Button title="Cancel" variant="ghost" onPress={onClose} />
     </Sheet>
@@ -386,10 +398,7 @@ export default function ScreenTimeScreen({ tab }) {
     <Screen style={{ gap: 18, paddingTop: 8 }}>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       {logs === undefined ? (
-        <>
-          <Skeleton height={360} />
-          <Skeleton height={330} />
-        </>
+        <Loading heights={[360, 330]} />
       ) : (
         <>
           <Card>

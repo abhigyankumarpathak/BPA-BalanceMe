@@ -1,9 +1,9 @@
 // Shared building blocks used by every screen.
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useApp, useTheme } from './state';
+import { useApp, useOffline, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
 import { MOODS } from './mockData';
 import { useReduceMotion } from './motion';
@@ -128,13 +128,14 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, st
   );
 }
 
-export function Field({ label, error, style, multiline, ...props }) {
+export function Field({ label, error, style, multiline, value, ...props }) {
   const t = useTheme();
   return (
     <View style={[{ gap: 6 }, style]}>
       {label && <T variant="small" weight="bold" style={{ color: t.text }}>{label}</T>}
       <TextInput
-        placeholderTextColor={t.muted}
+        value={value}
+        placeholderTextColor={t.hint}
         accessibilityLabel={label}
         multiline={multiline}
         style={{
@@ -148,6 +149,8 @@ export function Field({ label, error, style, multiline, ...props }) {
           paddingHorizontal: 14,
           paddingVertical: multiline ? 12 : 0,
           fontSize: 16,
+          // italic while empty, so the example text never looks like something already typed
+          fontStyle: value ? 'normal' : 'italic',
           textAlignVertical: multiline ? 'top' : 'center',
         }}
         {...props}
@@ -157,13 +160,14 @@ export function Field({ label, error, style, multiline, ...props }) {
   );
 }
 
-export function Chip({ label, selected, onPress, icon, disabled }) {
+export function Chip({ label, selected, onPress, icon, disabled, a11yLabel }) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       aria-pressed={!!selected}
       aria-disabled={!!disabled}
@@ -215,24 +219,39 @@ export function PopChip({ label, icon }) {
   );
 }
 
+// The whole row is the switch, so the touch target is the full row, not just the small track
 export function ToggleRow({ title, subtitle, value, onValueChange, icon }) {
   const t = useTheme();
   return (
-    <Row style={{ minHeight: 48 }}>
-      {icon && <IconBubble name={icon} />}
-      <View style={{ flex: 1 }}>
-        <T weight="semibold">{title}</T>
-        {subtitle ? <T variant="small">{subtitle}</T> : null}
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        accessibilityLabel={title}
-        trackColor={{ true: t.primary, false: t.sageLight }}
-        thumbColor="#ffffff"
-        activeThumbColor="#ffffff"
-      />
-    </Row>
+    <Pressable
+      onPress={() => onValueChange(!value)}
+      accessibilityRole="switch"
+      role="switch"
+      aria-checked={!!value}
+      accessibilityState={{ checked: !!value }}
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      style={({ focused }) => [{ minHeight: 52, borderRadius: 14 }, focusRing(t, focused)]}
+    >
+      <Row style={{ minHeight: 52 }}>
+        {icon && <IconBubble name={icon} />}
+        <View style={{ flex: 1 }}>
+          <T weight="semibold">{title}</T>
+          {subtitle ? <T variant="small">{subtitle}</T> : null}
+        </View>
+        <View
+          style={{
+            width: 48,
+            height: 28,
+            borderRadius: 14,
+            padding: 3,
+            backgroundColor: value ? t.primary : t.switchOff,
+            alignItems: value ? 'flex-end' : 'flex-start',
+          }}
+        >
+          <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#ffffff' }} />
+        </View>
+      </Row>
+    </Pressable>
   );
 }
 
@@ -316,7 +335,7 @@ export function Disclaimer() {
       ) : (
         <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
           <Text style={{ fontFamily: FONTS.bold }}>Student prototype. </Text>
-          Your account and everything you log are saved to your account. BalanceMe can't read your
+          Everything you log is saved to your account. BalanceMe can't read your
           phone's real screen time yet, so you add it yourself.
         </Text>
       )}
@@ -344,6 +363,23 @@ export function Skeleton({ height = 160 }) {
       accessibilityLabel="Loading"
       style={{ height, borderRadius: t.radius, backgroundColor: t.mint, opacity: 0.8 }}
     />
+  );
+}
+
+// Skeletons while an account's data loads. If the connection is down, a clear message with a retry instead.
+export function Loading({ heights = [200] }) {
+  const [attempt, setAttempt] = useState(0);
+  const offline = useOffline(attempt);
+  if (!offline) return heights.map((h, i) => <Skeleton key={i} height={h} />);
+  return (
+    <Card style={{ alignItems: 'center', gap: 12, paddingVertical: 28 }}>
+      <IconBubble name="cloud-offline-outline" tone="peach" size={26} box={56} />
+      <T variant="h2" accessibilityRole="header" style={{ textAlign: 'center' }}>You're offline</T>
+      <T variant="muted" style={{ textAlign: 'center', maxWidth: 280 }} aria-live="polite">
+        We can't load your data right now. Check your connection, then try again.
+      </T>
+      <Button title="Try again" icon="refresh" variant="secondary" small onPress={() => setAttempt((n) => n + 1)} />
+    </Card>
   );
 }
 
@@ -396,6 +432,24 @@ export function Portal({ children }) {
   return null;
 }
 
+// Keeps Tab and Shift+Tab cycling inside `box` (web only)
+const FOCUSABLE = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
+function trapTab(e, box) {
+  if (!box?.querySelectorAll) return;
+  const items = [...box.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  const inside = box.contains(document.activeElement);
+  if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === box)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
 // Bottom sheet with a dimmed backdrop. Tapping outside or pressing Escape closes it.
 export function Sheet({ visible, title, onClose, children }) {
   const t = useTheme();
@@ -415,7 +469,10 @@ export function Sheet({ visible, title, onClose, children }) {
 
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return undefined;
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'Tab') trapTab(e, panel.current);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [visible, onClose]);

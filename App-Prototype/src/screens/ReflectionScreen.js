@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { MAX_NOTE } from '../../convex/options';
-import { useTheme } from '../state';
+import { SLOW_SAVE, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Field, focusRing, MoodPicker, Row, Screen, ScreenIntro, Skeleton, T } from '../ui';
+import { Button, Card, Field, focusRing, Loading, MoodPicker, Row, Screen, ScreenIntro, T } from '../ui';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { useMoods, useSaveMood } from '../data';
 import { MOOD_REPLIES, MOODS } from '../mockData';
@@ -19,6 +19,7 @@ function CheckInCard({ today, saved }) {
   const [note, setNote] = useState(saved?.note ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  const [slow, setSlow] = useState(false);
 
   const startEdit = () => {
     setMood(saved.mood);
@@ -30,16 +31,19 @@ function CheckInCard({ today, saved }) {
   const submit = async () => {
     setSaving(true);
     setError(false);
+    setSlow(false);
     try {
-      await save({ date: today, mood, note: note.trim() || undefined });
+      await save({ date: today, mood, note: note.trim() || undefined }, () => setSlow(true));
       setEditing(false);
     } catch {
       setError(true);
     }
     setSaving(false);
+    setSlow(false);
   };
 
-  if (saved && !editing) {
+  // The form stays up while a save is on its way, even though the new mood already shows elsewhere
+  if (saved && !editing && !saving) {
     const m = moodOf(saved.mood);
     return (
       <Card>
@@ -88,8 +92,13 @@ function CheckInCard({ today, saved }) {
           Couldn't save. Check your connection and try again.
         </T>
       )}
+      {slow && (
+        <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">
+          {SLOW_SAVE}
+        </T>
+      )}
       <Button title={saving ? 'Saving…' : 'Save check-in'} onPress={submit} disabled={!mood || saving} />
-      {saved && <Button title="Cancel" variant="ghost" onPress={() => setEditing(false)} />}
+      {saved && !saving && <Button title="Cancel" variant="ghost" onPress={() => setEditing(false)} />}
     </Card>
   );
 }
@@ -112,9 +121,9 @@ function MoodStrip({ days, moods, today }) {
             >
               <View
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: t.mint,
@@ -122,7 +131,7 @@ function MoodStrip({ days, moods, today }) {
                   borderColor: t.pop,
                 }}
               >
-                {m && <Text style={{ fontSize: 22 }}>{m.emoji}</Text>}
+                {m && <Text style={{ fontSize: 20 }}>{m.emoji}</Text>}
               </View>
               <Text style={{ fontSize: 12, fontFamily: isToday ? FONTS.heavy : FONTS.semibold, color: isToday ? t.text : t.muted }}>
                 {isToday ? 'Today' : dayShort(d)}
@@ -144,14 +153,10 @@ export default function ReflectionScreen({ tab }) {
     <Screen style={{ gap: 18, paddingTop: 8 }}>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       {moods === undefined ? (
-        <>
-          <Skeleton height={300} />
-          <Skeleton height={150} />
-        </>
+        <Loading heights={[300, 150]} />
       ) : (
         <>
-          {/* Remount when today's saved check-in changes, so the card starts from it */}
-          <CheckInCard key={moods[today] ? `saved-${moods[today].mood}` : 'empty'} today={today} saved={moods[today]} />
+          <CheckInCard today={today} saved={moods[today]} />
           <MoodStrip days={days} moods={moods} today={today} />
         </>
       )}

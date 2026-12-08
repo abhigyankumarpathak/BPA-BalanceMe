@@ -20,7 +20,9 @@ export const THEME = {
   orange: '#c4621f', // "Me" orange, large text only
   orangeText: '#b5561a', // orange for small text
   line: '#e2e6de', // borders
-  placeholder: '#eaefe9',
+  placeholder: '#eaefe9', // placeholder fill
+  hint: '#5f7673', // placeholder text in fields (4.9 on white)
+  switchOff: '#6f8a86', // off switch track (3.7 on white)
   error: '#b42318',
   radius: 20,
   shadow: '0px 6px 20px rgba(22, 64, 61, 0.07)',

@@ -26,12 +26,12 @@ export function useSaveScreenLog() {
       store.setQuery(api.screenLogs.range, args, [...value.filter((r) => r.date !== row.date), row]);
     }
   });
-  return async (row) => {
+  return async (row, onSlow) => {
     if (isDemo) {
       setDemo((d) => ({ ...d, screenLogs: { ...d.screenLogs, [row.date]: row } }));
       return;
     }
-    await online(() => upsert(clean(row)));
+    await online(() => upsert(clean(row)), onSlow);
   };
 }
 
@@ -53,11 +53,11 @@ export function useSaveMood() {
       store.setQuery(api.moods.range, args, [...value.filter((r) => r.date !== row.date), saved]);
     }
   });
-  return async (row) => {
+  return async (row, onSlow) => {
     if (isDemo) {
       setDemo((d) => ({ ...d, moods: { ...d.moods, [row.date]: { ...row, note: row.note?.trim() || undefined } } }));
       return;
     }
-    await online(() => upsert(clean(row)));
+    await online(() => upsert(clean(row)), onSlow);
   };
 }

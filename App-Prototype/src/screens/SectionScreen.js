@@ -1,7 +1,7 @@
 // One of the five sections. For now it shows a title, a short description and an empty card.
 import { View } from 'react-native';
 import { useTheme } from '../state';
-import { Card, IconBubble, PopChip, Screen, T } from '../ui';
+import { Card, IconBubble, Screen, ScreenIntro, T } from '../ui';
 import { TABS } from '.';
 
 export default function SectionScreen({ index }) {
@@ -9,11 +9,7 @@ export default function SectionScreen({ index }) {
   const tab = TABS[index];
   return (
     <Screen style={{ gap: 18, paddingTop: 8 }}>
-      <View style={{ gap: 8 }}>
-        <PopChip label={`Section ${index + 1} of ${TABS.length}`} />
-        <T variant="title">{tab.title}</T>
-        <T variant="muted">{tab.desc}</T>
-      </View>
+      <ScreenIntro title={tab.title} desc={tab.desc} />
 
       <Card style={{ minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 14, overflow: 'hidden' }}>
         {/* Slim pop-color strip along the top edge */}
