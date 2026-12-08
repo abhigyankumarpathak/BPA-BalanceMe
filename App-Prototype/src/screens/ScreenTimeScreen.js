@@ -5,7 +5,7 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { MAX_LOG_MINUTES, TRIGGERS } from '../../convex/options';
 import { SLOW_SAVE, useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, focusRing, Icon, Loading, Row, Screen, ScreenIntro, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, Toast } from '../ui';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { stoneMessage, useSaveScreenLog, useScreenLogs } from '../data';
@@ -194,13 +194,16 @@ function WeekCard({ days, logs, plan, today, runKey }) {
     }
   }
 
+  const busiestLabel = busiest && BUSIEST.find((b) => b.value === busiest);
   return (
     <Card>
-      <T variant="h2" accessibilityRole="header">Last 7 days</T>
-      <T variant="small" weight={selected ? 'bold' : undefined} style={selected && { color: t.text }} aria-live="polite">
-        {label}
-      </T>
-      <View style={{ marginHorizontal: -8 }}>
+      <View style={{ gap: 2 }}>
+        <T variant="h2" accessibilityRole="header">Last 7 days</T>
+        <T variant="small" weight={selected ? 'bold' : undefined} style={selected && { color: t.text }} aria-live="polite">
+          {label}
+        </T>
+      </View>
+      <View style={{ marginHorizontal: -8, marginTop: 4 }}>
         <Row gap={0} style={{ alignItems: 'flex-start' }}>
           {days.map((d, i) => (
             <DayBar
@@ -243,20 +246,34 @@ function WeekCard({ days, logs, plan, today, runKey }) {
         </Row>
       </Row>
 
-      <View style={{ gap: 4 }}>
-        {logged.length === 0 ? (
-          <T variant="muted">Your week fills in as you log.</T>
-        ) : (
-          <T variant="muted">
-            At or under your plan on {under} of {logged.length} logged {logged.length === 1 ? 'day' : 'days'}.
-          </T>
-        )}
-        {busiest && (
-          <T variant="muted">Busiest time in the last 7 days: {BUSIEST.find((b) => b.value === busiest).plural}.</T>
-        )}
-        {reason && <T variant="muted">Top reason you picked up your phone: {reason.toLowerCase()}.</T>}
-      </View>
+      <Divider />
+      {logged.length === 0 ? (
+        <T variant="muted">Your week fills in as you log.</T>
+      ) : (
+        <T>
+          At or under your plan on {under} of {logged.length} logged {logged.length === 1 ? 'day' : 'days'}.
+        </T>
+      )}
+      {/* Patterns from the optional questions, as two small facts instead of more sentences */}
+      {(busiest || reason) && (
+        <Row gap={10} style={{ alignItems: 'stretch' }}>
+          {busiest && (
+            <Fact label="Busiest time" value={busiestLabel.label} />
+          )}
+          {reason && <Fact label="Top reason" value={reason} />}
+        </Row>
+      )}
     </Card>
+  );
+}
+
+function Fact({ label, value }) {
+  const t = useTheme();
+  return (
+    <View style={{ flex: 1, gap: 2, padding: 12, borderRadius: 14, backgroundColor: t.bg }}>
+      <T variant="small">{label}</T>
+      <T weight="bold">{value}</T>
+    </View>
   );
 }
 
@@ -279,7 +296,7 @@ function Stepper({ label, value, min, max, onChange, unit }) {
   );
   return (
     <View style={{ gap: 8 }}>
-      <T variant="small" weight="bold" style={{ color: t.text }}>{label}</T>
+      <T variant="label">{label}</T>
       <Row gap={16}>
         {btn('remove', value - 1, `Fewer ${label.toLowerCase()}`, value <= min)}
         <Text aria-live="polite" style={{ minWidth: 64, textAlign: 'center', fontFamily: FONTS.head, fontSize: 28, color: t.text }}>
@@ -300,6 +317,8 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
   const [mins, setMins] = useState(Math.round((start % 60) / 15) * 15 % 60);
   const [busiest, setBusiest] = useState(existing?.busiestTime ?? null);
   const [triggers, setTriggers] = useState(existing?.triggers ?? []);
+  // The two optional questions stay folded away unless this day already has answers
+  const [details, setDetails] = useState(!!(existing?.busiestTime || existing?.triggers?.length));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -329,47 +348,46 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
     <Sheet visible={visible} title="Log today's screen time" onClose={onClose}>
       <T variant="muted">Open your phone's settings and find the screen time page. Add today's total here.</T>
       <Stepper label="Hours" unit="h" value={hours} min={0} max={16} onChange={setHours} />
-      <View style={{ gap: 8 }}>
-        <T variant="small" weight="bold" style={{ color: t.text }}>Minutes</T>
-        <ChipRow>
-          {MINUTE_CHIPS.map((m) => (
-            <Chip key={m} label={`${m} min`} selected={mins === m} onPress={() => setMins(m)} />
-          ))}
-        </ChipRow>
-      </View>
+      <Segmented
+        label="Minutes"
+        value={mins}
+        onChange={setMins}
+        options={MINUTE_CHIPS.map((m) => ({ value: m, label: `${m} min`, a11y: `${m} minutes` }))}
+      />
       <T variant="muted" aria-live="polite">
         Total: <Text style={{ fontFamily: FONTS.bold, color: t.text }}>{fmt(total)}</Text>
       </T>
 
-      <View style={{ gap: 8 }}>
-        <T variant="small" weight="bold" style={{ color: t.text }}>When did you scroll the most? (optional, pick one)</T>
-        <ChipRow>
-          {BUSIEST.map((b) => (
-            <Chip key={b.value} label={b.label} selected={busiest === b.value} onPress={() => setBusiest(busiest === b.value ? null : b.value)} />
-          ))}
-        </ChipRow>
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <T variant="small" weight="bold" style={{ color: t.text }}>What made you pick up your phone? (optional, up to 3)</T>
-        <ChipRow>
-          {TRIGGERS.map((tr) => {
-            const on = triggers.includes(tr);
-            return <Chip key={tr} label={tr} selected={on} disabled={!on && triggers.length >= 3} onPress={() => toggleTrigger(tr)} />;
-          })}
-        </ChipRow>
-      </View>
-
-      {error && (
-        <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">
-          Couldn't save. Check your connection and try again.
-        </T>
+      <Divider />
+      <TextButton
+        title={details ? 'Hide when and why' : 'Add when and why (optional)'}
+        icon={details ? 'chevron-up' : 'chevron-down'}
+        expanded={details}
+        onPress={() => setDetails(!details)}
+        style={{ marginTop: -4, marginBottom: -4 }}
+      />
+      {details && (
+        <>
+          <Group label="When did you scroll the most? (optional, pick one)">
+            <ChipRow>
+              {BUSIEST.map((b) => (
+                <Chip key={b.value} label={b.label} selected={busiest === b.value} onPress={() => setBusiest(busiest === b.value ? null : b.value)} />
+              ))}
+            </ChipRow>
+          </Group>
+          <Group label="What made you pick up your phone? (optional, up to 3)">
+            <ChipRow>
+              {TRIGGERS.map((tr) => {
+                const on = triggers.includes(tr);
+                return <Chip key={tr} label={tr} selected={on} disabled={!on && triggers.length >= 3} onPress={() => toggleTrigger(tr)} />;
+              })}
+            </ChipRow>
+          </Group>
+        </>
       )}
-      {slow && (
-        <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">
-          {SLOW_SAVE}
-        </T>
-      )}
+
+      {error && <ErrorText />}
+      {slow && <ErrorText>{SLOW_SAVE}</ErrorText>}
       <Button title={saving ? 'Saving…' : 'Save'} onPress={submit} disabled={saving} />
       <Button title="Cancel" variant="ghost" onPress={onClose} />
     </Sheet>
@@ -395,16 +413,16 @@ export default function ScreenTimeScreen({ tab }) {
   const log = logs?.[today];
 
   return (
-    <Screen style={{ gap: 18, paddingTop: 8 }}>
+    <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       {logs === undefined ? (
         <Loading heights={[360, 330]} />
       ) : (
         <>
-          <Card>
+          <Card style={{ gap: 16 }}>
             <T variant="h2" accessibilityRole="header">Today</T>
             <TodayRing log={log} plan={plan} runKey={runKey} />
-            <T style={{ textAlign: 'center' }} aria-live="polite">{summaryLine(log, plan)}</T>
+            <T style={{ textAlign: 'center', paddingHorizontal: 8 }} aria-live="polite">{summaryLine(log, plan)}</T>
             <Button title={log ? "Edit today's time" : "Log today's time"} icon={log ? 'create-outline' : 'add'} onPress={open} />
           </Card>
           <WeekCard days={days} logs={logs} plan={plan} today={today} runKey={runKey} />

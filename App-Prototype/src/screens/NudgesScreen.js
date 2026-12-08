@@ -4,31 +4,24 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { BEDTIMES, MAX_SWAP_TITLE, NUDGE_MINUTES, SWAP_MINUTES } from '../../convex/options';
 import { useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Field, focusRing, Icon, IconBubble, Loading, Row, Screen, ScreenIntro, Sheet, T, Toast, ToggleRow } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
 import { useReduceMotion } from '../motion';
 import { addDays, dayShort, todayKey, weekStart } from '../dates';
 import { stoneMessage, useAddWin, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
 import { useNudge } from '../nudges';
 
-const ERROR = "Couldn't save. Check your connection and try again.";
+const ERROR = SAVE_ERROR;
 const CATEGORIES = [
-  { value: 'reading', label: 'Reading', icon: 'book-outline', tone: 'mint' },
-  { value: 'creative', label: 'Creative', icon: 'color-palette-outline', tone: 'peach' },
-  { value: 'social', label: 'Social', icon: 'people-outline', tone: 'sage' },
-  { value: 'active', label: 'Active', icon: 'walk-outline', tone: 'mint' },
+  { value: 'reading', label: 'Reading', icon: 'book-outline' },
+  { value: 'creative', label: 'Creative', icon: 'color-palette-outline' },
+  { value: 'social', label: 'Social', icon: 'people-outline' },
+  { value: 'active', label: 'Active', icon: 'walk-outline' },
 ];
+// Ideas shown before "See all"
+const PREVIEW_IDEAS = 4;
 const catOf = (value) => CATEGORIES.find((c) => c.value === value);
 const BEDTIME_LABELS = { '21:00': '9 PM', '22:00': '10 PM', '23:00': '11 PM', '00:00': 'Midnight' };
 const RESPONSES = { snooze: 'Snoozed', good: "Said I'm good", dismissed: 'Closed' };
-
-function ErrorNote() {
-  const t = useTheme();
-  return (
-    <View aria-live="assertive" style={{ padding: 12, borderRadius: 14, backgroundColor: t.surface, borderWidth: 1.5, borderColor: t.error }}>
-      <T variant="small" weight="semibold" style={{ color: t.error }}>{ERROR}</T>
-    </View>
-  );
-}
 
 function SettingsCard() {
   const t = useTheme();
@@ -45,33 +38,29 @@ function SettingsCard() {
       {error && <ErrorNote />}
       <ToggleRow title="After a long scroll" value={settings.nudgeLongScroll} onValueChange={(v) => save({ nudgeLongScroll: v })} />
       {settings.nudgeLongScroll && (
-        <View style={{ gap: 8 }}>
-          <T variant="small" weight="bold" style={{ color: t.text }}>Check in after</T>
-          <ChipRow>
-            {NUDGE_MINUTES.map((m) => (
-              <Chip key={m} label={`${m}m`} a11yLabel={`${m} minutes`} selected={settings.nudgeAfterMinutes === m} onPress={() => save({ nudgeAfterMinutes: m })} />
-            ))}
-          </ChipRow>
-        </View>
+        <Segmented
+          label="Check in after"
+          value={settings.nudgeAfterMinutes}
+          onChange={(m) => save({ nudgeAfterMinutes: m })}
+          options={NUDGE_MINUTES.map((m) => ({ value: m, label: `${m}m`, a11y: `${m} minutes` }))}
+        />
       )}
-      <View style={{ height: 1, backgroundColor: t.line }} />
+      <Divider />
       <ToggleRow
         title="At my usual scroll times"
         subtitle="Uses the busiest time from your screen time logs."
         value={settings.nudgeUsualTimes}
         onValueChange={(v) => save({ nudgeUsualTimes: v })}
       />
-      <View style={{ height: 1, backgroundColor: t.line }} />
+      <Divider />
       <ToggleRow title="Before bed" value={settings.nudgeBedtime} onValueChange={(v) => save({ nudgeBedtime: v })} />
       {settings.nudgeBedtime && (
-        <View style={{ gap: 8 }}>
-          <T variant="small" weight="bold" style={{ color: t.text }}>My bedtime</T>
-          <ChipRow>
-            {BEDTIMES.map((b) => (
-              <Chip key={b} label={BEDTIME_LABELS[b]} selected={settings.bedtime === b} onPress={() => save({ bedtime: b })} />
-            ))}
-          </ChipRow>
-        </View>
+        <Segmented
+          label="My bedtime"
+          value={settings.bedtime}
+          onChange={(b) => save({ bedtime: b })}
+          options={BEDTIMES.map((b) => ({ value: b, label: BEDTIME_LABELS[b] }))}
+        />
       )}
     </Card>
   );
@@ -115,19 +104,17 @@ function IdeaCard({ idea, favorite, onOpen, onFavorite, done }) {
   const t = useTheme();
   const cat = catOf(idea.category);
   return (
-    <View style={{ flex: 1, borderRadius: 18, backgroundColor: t.surface, borderWidth: 1, borderColor: t.line, boxShadow: t.shadow }}>
+    <View style={{ flex: 1, borderRadius: 18, backgroundColor: t.surface, boxShadow: t.shadow }}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={`${idea.title}, ${idea.minutes} minutes`}
-        style={({ focused }) => [{ flex: 1, padding: 12, gap: 8, borderRadius: 18, minHeight: 140 }, focusRing(t, focused)]}
+        style={({ focused }) => [{ flex: 1, padding: 14, gap: 10, borderRadius: 18, minHeight: 128 }, focusRing(t, focused)]}
       >
-        <IconBubble name={cat.icon} tone={cat.tone} />
+        <IconBubble name={cat.icon} size={16} box={34} />
         <T weight="bold" style={{ fontSize: 14, lineHeight: 19 }}>{idea.title}</T>
         <View style={{ flex: 1 }} />
-        <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: t.mint }}>
-          <Text style={{ fontSize: 12, fontFamily: FONTS.bold, color: t.text }}>{idea.minutes} min</Text>
-        </View>
+        <T variant="small">{idea.minutes} min</T>
       </Pressable>
       <Pressable
         onPress={onFavorite}
@@ -166,10 +153,10 @@ function IdeaSheet({ idea, favorite, onClose, onDid, onFavorite, onDelete }) {
       {idea && (
         <>
           <Row>
-            <IconBubble name={cat.icon} tone={cat.tone} />
+            <IconBubble name={cat.icon} />
             <T variant="muted">{cat.label} · {idea.minutes} min</T>
           </Row>
-          {error && <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">{ERROR}</T>}
+          {error && <ErrorText />}
           <Button title="I did it" icon="checkmark" onPress={() => run(onDid)} disabled={busy} />
           <Button
             title={favorite ? 'Remove from favorites' : 'Save to favorites'}
@@ -217,25 +204,22 @@ function AddIdeaSheet({ visible, ideas, onClose, onAdded }) {
     <Sheet visible={visible} title="Add your own idea" onClose={onClose}>
       <View style={{ gap: 4 }}>
         <Field label="Idea" value={title} onChangeText={setTitle} maxLength={MAX_SWAP_TITLE} placeholder="Shoot some hoops" />
-        <T variant="small" style={{ alignSelf: 'flex-end' }}>{title.length}/{MAX_SWAP_TITLE}</T>
+        {title.length > 0 && <T variant="small" style={{ alignSelf: 'flex-end' }}>{title.length}/{MAX_SWAP_TITLE}</T>}
       </View>
-      <View style={{ gap: 8 }}>
-        <T variant="small" weight="bold" style={{ color: t.text }}>Category</T>
+      <Group label="Category">
         <ChipRow>
           {CATEGORIES.map((c) => (
             <Chip key={c.value} label={c.label} icon={c.icon} selected={category === c.value} onPress={() => setCategory(c.value)} />
           ))}
         </ChipRow>
-      </View>
-      <View style={{ gap: 8 }}>
-        <T variant="small" weight="bold" style={{ color: t.text }}>How long does it take?</T>
-        <ChipRow>
-          {SWAP_MINUTES.map((m) => (
-            <Chip key={m} label={`${m} min`} a11yLabel={`${m} minutes`} selected={minutes === m} onPress={() => setMinutes(m)} />
-          ))}
-        </ChipRow>
-      </View>
-      {error && <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">{error}</T>}
+      </Group>
+      <Segmented
+        label="How long does it take?"
+        value={minutes}
+        onChange={setMinutes}
+        options={SWAP_MINUTES.map((m) => ({ value: m, label: `${m} min`, a11y: `${m} minutes` }))}
+      />
+      {error && <ErrorText>{error}</ErrorText>}
       <Button title={saving ? 'Adding…' : 'Add idea'} onPress={submit} disabled={saving || !name || !category} />
       <Button title="Cancel" variant="ghost" onPress={onClose} />
     </Sheet>
@@ -256,6 +240,8 @@ function SwapIdeas({ onToast }) {
   const [adding, setAdding] = useState(false);
   const [addKey, setAddKey] = useState(0);
   const [done, setDone] = useState(null);
+  // Only a few ideas show until "See all" is tapped; the filters come with the full list
+  const [all, setAll] = useState(false);
 
   useEffect(() => {
     if (!done) return undefined;
@@ -268,9 +254,10 @@ function SwapIdeas({ onToast }) {
   const favorites = settings.favoriteSwaps;
   const isFav = (idea) => favorites.includes(idea.title);
   // Favorites first, then everything else in its usual order
-  const shown = ideas
-    .filter((i) => filter === 'all' || i.category === filter)
+  const sorted = ideas
+    .filter((i) => !all || filter === 'all' || i.category === filter)
     .sort((a, b) => (isFav(b) ? 1 : 0) - (isFav(a) ? 1 : 0) || (isFav(a) ? favorites.indexOf(a.title) - favorites.indexOf(b.title) : 0));
+  const shown = all ? sorted : sorted.slice(0, PREVIEW_IDEAS);
   const rows = [];
   for (let i = 0; i < shown.length; i += 2) rows.push(shown.slice(i, i + 2));
 
@@ -288,16 +275,28 @@ function SwapIdeas({ onToast }) {
 
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <T variant="h2" accessibilityRole="header">Swap ideas</T>
-        <T variant="muted" aria-live="polite">Offline wins this week: {wins.length}</T>
-      </View>
-      <ChipRow>
-        <Chip label="All" selected={filter === 'all'} onPress={() => setFilter('all')} />
-        {CATEGORIES.map((c) => (
-          <Chip key={c.value} label={c.label} selected={filter === c.value} onPress={() => setFilter(c.value)} />
-        ))}
-      </ChipRow>
+      <SectionHeader
+        title="Swap ideas"
+        sub={`Offline wins this week: ${wins.length}`}
+        action={
+          <TextButton
+            title="Add your own"
+            leadIcon="add"
+            onPress={() => {
+              setAddKey((k) => k + 1);
+              setAdding(true);
+            }}
+          />
+        }
+      />
+      {all && (
+        <ChipRow>
+          <Chip label="All" selected={filter === 'all'} onPress={() => setFilter('all')} />
+          {CATEGORIES.map((c) => (
+            <Chip key={c.value} label={c.label} selected={filter === c.value} onPress={() => setFilter(c.value)} />
+          ))}
+        </ChipRow>
+      )}
       {shown.length === 0 ? (
         <Card tone="mint">
           <T variant="muted">Nothing here yet. Add your own idea.</T>
@@ -319,15 +318,18 @@ function SwapIdeas({ onToast }) {
           </Row>
         ))
       )}
-      <Button
-        title="Add your own"
-        icon="add"
-        variant="secondary"
-        onPress={() => {
-          setAddKey((k) => k + 1);
-          setAdding(true);
-        }}
-      />
+      {ideas.length > PREVIEW_IDEAS && (
+        <TextButton
+          title={all ? 'Show fewer' : `See all ${ideas.length} ideas`}
+          icon={all ? 'chevron-up' : 'chevron-down'}
+          expanded={all}
+          onPress={() => {
+            setAll(!all);
+            setFilter('all');
+          }}
+          style={{ alignSelf: 'center' }}
+        />
+      )}
       <IdeaSheet
         idea={open}
         favorite={open ? isFav(open) : false}
@@ -360,28 +362,37 @@ function RecentCard() {
   const t = useTheme();
   const events = useNudges(5);
   const today = todayKey();
-  if (events === undefined) return <Loading heights={[180]} />;
+  const [more, setMore] = useState(false);
+  if (events === undefined) return <Loading heights={[120]} />;
+  // The newest one shows; the rest are a tap away
+  const shown = more ? events : events.slice(0, 1);
   return (
     <Card>
       <T variant="h2" accessibilityRole="header">Recent check-ins</T>
       {events.length === 0 ? (
         <T variant="muted">No check-ins yet. Try the sample above.</T>
       ) : (
-        events.map((e, i) => {
+        shown.map((e, i) => {
           const d = new Date(e.at);
           const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
           const day = key === today ? 'Today' : dayShort(key);
           const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
           const what = e.response === 'swap' ? `Took a swap: ${e.swapTitle}` : RESPONSES[e.response];
           return (
-            <Row key={`${e.at}-${i}`} style={{ alignItems: 'flex-start' }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: e.response === 'swap' ? t.pop : t.sage }} />
-              <T style={{ flex: 1 }}>
-                <Text style={{ fontFamily: FONTS.bold }}>{day}, {time}</Text> · {what}
-              </T>
-            </Row>
+            <T key={`${e.at}-${i}`}>
+              <Text style={{ fontFamily: FONTS.bold }}>{day}, {time}</Text> · {what}
+            </T>
           );
         })
+      )}
+      {events.length > 1 && (
+        <TextButton
+          title={more ? 'Show less' : `See all ${events.length}`}
+          icon={more ? 'chevron-up' : 'chevron-down'}
+          expanded={more}
+          onPress={() => setMore(!more)}
+          style={{ marginBottom: -8 }}
+        />
       )}
     </Card>
   );
@@ -391,16 +402,13 @@ export default function NudgesScreen({ tab }) {
   const nudge = useNudge();
   const [toast, setToast] = useState(null);
   return (
-    <Screen style={{ gap: 18, paddingTop: 8 }}>
+    <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       <Card tone="mint">
-        <Row style={{ alignItems: 'flex-start' }}>
-          <IconBubble name="notifications-outline" tone="peach" />
-          <View style={{ flex: 1, gap: 4 }}>
-            <T variant="h2" accessibilityRole="header">What a check-in looks like</T>
-            <T variant="muted">In the full app, these pop up while you scroll. The prototype can't see your other apps, so tap below to see one.</T>
-          </View>
-        </Row>
+        <View style={{ gap: 4 }}>
+          <T variant="h2" accessibilityRole="header">What a check-in looks like</T>
+          <T variant="muted">In the full app, these pop up while you scroll. The prototype can't see your other apps, so tap below to see one.</T>
+        </View>
         <Button title="Send me a sample check-in" icon="paper-plane-outline" onPress={nudge.sample} />
       </Card>
       <SettingsCard />

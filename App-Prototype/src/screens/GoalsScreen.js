@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS, MILESTONES, stonesFor } from '../../convex/options';
 import { useTheme } from '../state';
 import { BRAND, FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Field, focusRing, Icon, Loading, Progress, Row, Screen, ScreenIntro, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
 import { useReduceMotion } from '../motion';
 import { addDays, todayKey, weekStart } from '../dates';
 import { stoneMessage, useGoalActions, useGoals, useStack } from '../data';
@@ -23,7 +23,6 @@ const AUTO_NOTE = {
   offline: 'Checks off by itself once your offline wins reach 30 minutes.',
   focus: 'Checks off by itself when you finish a focus session.',
 };
-const ERROR = "Couldn't save. Check your connection and try again.";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -123,7 +122,7 @@ function StackCard({ stack }) {
                 ? 'Your stack starts with your first check-in.'
                 : `Next stone at ${next}.`}
           </T>
-          <Progress value={progress} />
+          <Progress value={progress} color={t.primary} />
         </View>
       </Row>
     </Card>
@@ -161,36 +160,29 @@ function CheckButton({ goal, onPress, busy }) {
   );
 }
 
-function GoalCard({ goal, onToggle, onEdit, busy }) {
+// One goal in the "This week" card. Tap the text to edit, tap the circle to check off today.
+function GoalRow({ goal, onToggle, onEdit, busy }) {
   const t = useTheme();
   const met = goal.weekCount >= goal.daysPerWeek;
   return (
-    <Card>
-      <Row style={{ alignItems: 'flex-start' }}>
-        <Pressable
-          onPress={onEdit}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${goal.title}`}
-          style={({ focused }) => [{ flex: 1, gap: 4, borderRadius: 12 }, focusRing(t, focused)]}
-        >
-          <T weight="bold" style={{ fontSize: 16 }}>{goal.title}</T>
-          {goal.why ? <T variant="muted">{goal.why}</T> : null}
-        </Pressable>
-        <CheckButton goal={goal} onPress={onToggle} busy={busy} />
-      </Row>
-      <View style={{ gap: 6 }}>
+    <Row gap={14} style={{ alignItems: 'center' }}>
+      <Pressable
+        onPress={onEdit}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${goal.title}`}
+        style={({ focused }) => [{ flex: 1, gap: 6, borderRadius: 12, paddingVertical: 2 }, focusRing(t, focused)]}
+      >
+        <View style={{ gap: 2 }}>
+          <T weight="bold">{goal.title}</T>
+          {goal.why ? <T variant="small">{goal.why}</T> : null}
+        </View>
+        <Progress value={goal.weekCount / goal.daysPerWeek} height={6} />
         <T variant="small" weight="semibold" style={{ color: t.text }}>
           {met ? 'Done for this week. Anything extra is a bonus.' : `This week: ${goal.weekCount} of ${goal.daysPerWeek} days`}
         </T>
-        <Progress value={goal.weekCount / goal.daysPerWeek} />
-        {AUTO_NOTE[goal.kind] && (
-          <Row gap={6} style={{ alignItems: 'flex-start' }}>
-            <Icon name="flash-outline" size={14} color={t.muted} style={{ marginTop: 2 }} />
-            <T variant="small" style={{ flex: 1 }}>{AUTO_NOTE[goal.kind]}</T>
-          </Row>
-        )}
-      </View>
-    </Card>
+      </Pressable>
+      <CheckButton goal={goal} onPress={onToggle} busy={busy} />
+    </Row>
   );
 }
 
@@ -232,9 +224,7 @@ function GoalSheet({ visible, goal, onClose, onDone }) {
         : actions.add({ title: title.trim(), why, kind, daysPerWeek: days }),
     );
 
-  const errorText = error && (
-    <T variant="small" weight="semibold" style={{ color: t.error }} aria-live="assertive">{ERROR}</T>
-  );
+  const errorText = error && <ErrorText />;
 
   if (confirm) {
     return (
@@ -250,18 +240,17 @@ function GoalSheet({ visible, goal, onClose, onDone }) {
   return (
     <Sheet visible={visible} title={editing ? 'Edit goal' : 'Add a goal'} onClose={onClose}>
       {!editing && (
-        <View style={{ gap: 8 }}>
-          <T variant="small" weight="bold" style={{ color: t.text }}>Pick a starting point</T>
-          <ChipRow>
+        <Group label="Pick a starting point">
+          <View style={{ gap: 6 }}>
             {TEMPLATES.map((tpl) => (
-              <Chip key={tpl.kind} label={tpl.label || tpl.title} selected={template === tpl.kind} onPress={() => pick(tpl)} />
+              <Chip block key={tpl.kind} label={tpl.label || tpl.title} selected={template === tpl.kind} onPress={() => pick(tpl)} />
             ))}
-          </ChipRow>
-        </View>
+          </View>
+        </Group>
       )}
       <View style={{ gap: 4 }}>
         <Field label="Goal name" value={title} onChangeText={setTitle} maxLength={MAX_GOAL_TITLE} />
-        <T variant="small" style={{ alignSelf: 'flex-end' }}>{title.length}/{MAX_GOAL_TITLE}</T>
+        {title.length > 0 && <T variant="small" style={{ alignSelf: 'flex-end' }}>{title.length}/{MAX_GOAL_TITLE}</T>}
       </View>
       <View style={{ gap: 4 }}>
         <Field
@@ -271,17 +260,21 @@ function GoalSheet({ visible, goal, onClose, onDone }) {
           maxLength={MAX_GOAL_WHY}
           placeholder="So I sleep better before practice"
         />
-        <T variant="small" style={{ alignSelf: 'flex-end' }}>{why.length}/{MAX_GOAL_WHY}</T>
+        {why.length > 0 && <T variant="small" style={{ alignSelf: 'flex-end' }}>{why.length}/{MAX_GOAL_WHY}</T>}
       </View>
-      <View style={{ gap: 8 }}>
-        <T variant="small" weight="bold" style={{ color: t.text }}>How many days a week?</T>
-        <ChipRow>
-          {DAY_CHOICES.map((n) => (
-            <Chip key={n} label={String(n)} a11yLabel={`${n} days a week`} selected={days === n} onPress={() => setDays(n)} />
-          ))}
-        </ChipRow>
-        <T variant="small">Leave a day or two open for real life.</T>
-      </View>
+      <Group label="How many days a week?" hint="Leave a day or two open for real life.">
+        <Segmented
+          value={days}
+          onChange={setDays}
+          options={DAY_CHOICES.map((n) => ({ value: n, label: String(n), a11y: `${n} days a week` }))}
+        />
+      </Group>
+      {AUTO_NOTE[kind] && (
+        <Row gap={8} style={{ alignItems: 'flex-start' }}>
+          <Icon name="flash-outline" size={16} color={t.muted} style={{ marginTop: 1 }} />
+          <T variant="small" style={{ flex: 1 }}>{AUTO_NOTE[kind]}</T>
+        </Row>
+      )}
       {errorText}
       <Button
         title={saving ? 'Saving…' : editing ? 'Save changes' : 'Add goal'}
@@ -328,36 +321,35 @@ export default function GoalsScreen({ tab }) {
   const full = goals && goals.length >= MAX_GOALS;
 
   return (
-    <Screen style={{ gap: 18, paddingTop: 8 }}>
+    <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       {goals === undefined || stack === undefined ? (
         <Loading heights={[200, 160, 160]} />
       ) : (
         <>
           <StackCard stack={stack} />
-          <View style={{ gap: 12 }}>
+          <Card style={{ gap: 16 }}>
             <T variant="h2" accessibilityRole="header">This week</T>
-            {error && (
-              <View aria-live="assertive" style={{ padding: 12, borderRadius: 14, backgroundColor: t.surface, borderWidth: 1.5, borderColor: t.error }}>
-                <T variant="small" weight="semibold" style={{ color: t.error }}>{ERROR}</T>
-              </View>
-            )}
+            {error && <ErrorNote />}
             {goals.length === 0 ? (
-              <Card tone="mint">
-                <T variant="muted">No goals yet. Start with one small thing.</T>
-              </Card>
+              <T variant="muted">No goals yet. Start with one small thing.</T>
             ) : (
-              goals.map((g) => <GoalCard key={g._id} goal={g} busy={busy === g._id} onToggle={() => check(g)} onEdit={() => open(g)} />)
+              goals.map((g, i) => (
+                <View key={g._id} style={{ gap: 16 }}>
+                  {i > 0 && <Divider />}
+                  <GoalRow goal={g} busy={busy === g._id} onToggle={() => check(g)} onEdit={() => open(g)} />
+                </View>
+              ))
             )}
-          </View>
-          {full && <T variant="muted" aria-live="polite">You've got {MAX_GOALS} goals going. Remove one to add another.</T>}
-          <Button
-            title={goals.length === 0 ? 'Add your first goal' : 'Add a goal'}
-            icon="add"
-            variant={goals.length === 0 ? 'primary' : 'secondary'}
-            onPress={() => open()}
-            disabled={full}
-          />
+            {full && <T variant="small" aria-live="polite">You've got {MAX_GOALS} goals going. Remove one to add another.</T>}
+            <Button
+              title={goals.length === 0 ? 'Add your first goal' : 'Add a goal'}
+              icon="add"
+              variant={goals.length === 0 ? 'primary' : 'secondary'}
+              onPress={() => open()}
+              disabled={full}
+            />
+          </Card>
         </>
       )}
       <GoalSheet

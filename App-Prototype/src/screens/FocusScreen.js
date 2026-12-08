@@ -5,7 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { FOCUS_LENGTHS } from '../../convex/options';
 import { useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, IconBubble, Loading, Row, Screen, ScreenIntro, Sheet, T } from '../ui';
+import { Button, Card, Loading, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T } from '../ui';
 import { useReduceMotion } from '../motion';
 import { todayKey } from '../dates';
 import { useFocusSessions } from '../data';
@@ -90,24 +90,14 @@ function TimerRing({ progress, time, label, breathing }) {
 }
 
 function SoundChips() {
-  const t = useTheme();
   const focus = useFocus();
   return (
-    <View style={{ gap: 8 }}>
-      <T variant="small" weight="bold" style={{ color: t.text }}>Sound</T>
-      <ChipRow>
-        {SOUNDS.map((s) => (
-          <Chip
-            key={s.value}
-            label={s.label}
-            a11yLabel={s.value === 'none' ? 'No sound' : `${s.label} sound`}
-            icon={s.value === 'none' ? 'volume-mute-outline' : undefined}
-            selected={focus.sound === s.value}
-            onPress={() => focus.setSound(s.value)}
-          />
-        ))}
-      </ChipRow>
-    </View>
+    <Segmented
+      label="Sound"
+      value={focus.sound}
+      onChange={focus.setSound}
+      options={SOUNDS.map((s) => ({ value: s.value, label: s.label, a11y: s.value === 'none' ? 'No sound' : `${s.label} sound` }))}
+    />
   );
 }
 
@@ -142,16 +132,14 @@ function BreakCard() {
   const now = useNow(true);
   const left = Math.max(0, session.breakEndAt - now);
   const over = left === 0;
-  const tip = TIPS[Math.min(TIPS.length - 1, Math.floor((now - session.breakStart) / 60000))];
+  const tip = TIPS[Math.max(0, Math.min(TIPS.length - 1, Math.floor((now - session.breakStart) / 60000)))];
+  // Takes the timer's place until the break is done or skipped
   return (
-    <>
-      <Card tone="mint" style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <IconBubble name="sparkles" tone="peach" />
-        <T weight="bold" style={{ flex: 1 }} aria-live="polite">
-          Nice work! {session.minutes} minutes of focus.
-        </T>
-      </Card>
-      <Card>
+    <Card style={{ gap: 16 }}>
+      <T weight="bold" style={{ textAlign: 'center', color: t.primary }} aria-live="polite">
+        Nice work! {session.minutes} minutes of focus.
+      </T>
+      <View style={{ alignItems: 'center', gap: 4 }}>
         <T variant="h2" accessibilityRole="header">{over ? "Break's over" : 'Take a 5-minute break'}</T>
         <Text
           aria-label={over ? 'Break done' : `${Math.ceil(left / 60000)} minutes of break left`}
@@ -159,36 +147,30 @@ function BreakCard() {
         >
           {clock(left)}
         </Text>
-        <Row style={{ padding: 14, borderRadius: 16, backgroundColor: t.bg }}>
-          <IconBubble name="leaf-outline" />
-          <T style={{ flex: 1 }} aria-live="polite">{over ? 'Ready when you are.' : tip}</T>
-        </Row>
-        <Button title="Start another session" icon="play" onPress={focus.start} />
-        <Button title={over ? 'Back to the timer' : 'Skip break'} variant="ghost" onPress={focus.reset} />
-      </Card>
-    </>
-  );
-}
-
-function TodayRow() {
-  const t = useTheme();
-  const today = todayKey();
-  const sessions = useFocusSessions(today, today);
-  if (sessions === undefined) return <Loading heights={[72]} />;
-  const minutes = sessions.reduce((sum, s) => sum + s.actualMinutes, 0);
-  const n = sessions.length;
-  return (
-    <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <IconBubble name="time-outline" />
-      <T weight="semibold" style={{ flex: 1, color: t.text }} aria-live="polite">
-        {n ? `Today: ${minutes < 60 ? `${minutes} min` : fmt(minutes)} focused · ${n} session${n === 1 ? '' : 's'}` : 'No sessions yet today.'}
-      </T>
+      </View>
+      <View style={{ padding: 14, borderRadius: 16, backgroundColor: t.mint }}>
+        <T style={{ textAlign: 'center' }} aria-live="polite">{over ? 'Ready when you are.' : tip}</T>
+      </View>
+      <Button title="Start another session" icon="play" onPress={focus.start} />
+      <Button title={over ? 'Back to the timer' : 'Skip break'} variant="ghost" onPress={focus.reset} />
     </Card>
   );
 }
 
+function TodayRow() {
+  const today = todayKey();
+  const sessions = useFocusSessions(today, today);
+  if (sessions === undefined) return <Loading heights={[24]} />;
+  const minutes = sessions.reduce((sum, s) => sum + s.actualMinutes, 0);
+  const n = sessions.length;
+  return (
+    <QuietRow icon="time-outline">
+      {n ? `Today: ${minutes < 60 ? `${minutes} min` : fmt(minutes)} focused · ${n} session${n === 1 ? '' : 's'}` : 'No sessions yet today.'}
+    </QuietRow>
+  );
+}
+
 export default function FocusScreen({ tab }) {
-  const t = useTheme();
   const focus = useFocus();
   const { session } = focus;
   const active = session.phase === 'running' || session.phase === 'paused';
@@ -199,54 +181,45 @@ export default function FocusScreen({ tab }) {
   const left = focus.leftMs(now);
   const minsLeft = Math.ceil(left / 60000);
   // Read out once a minute, not every second
-  const label =
-    session.phase === 'break'
-      ? 'Session done'
-      : active
-        ? `${minutesText(minsLeft)} left${session.phase === 'paused' ? ', paused' : ''}`
-        : `${focus.length} minute session`;
+  const label = active ? `${minutesText(minsLeft)} left${session.phase === 'paused' ? ', paused' : ''}` : `${focus.length} minute session`;
+
+  const timer = (
+    <Card style={{ gap: 20 }}>
+      {session.phase === 'idle' && (
+        <Segmented
+          label="Session length"
+          value={focus.length}
+          onChange={focus.setLength}
+          options={FOCUS_LENGTHS.map((m) => ({ value: m, label: `${m} min`, a11y: `${m} minutes` }))}
+        />
+      )}
+      <TimerRing progress={active ? 1 - left / total : 0} time={clock(left)} label={label} breathing={session.phase === 'running'} />
+      {active && (
+        <T style={{ textAlign: 'center', marginTop: -4 }} weight="semibold">
+          {session.phase === 'paused' ? "Paused. Pick it back up when you're ready." : 'Phone down, eyes on one thing.'}
+        </T>
+      )}
+      <SoundChips />
+      {session.phase === 'idle' && <Button title="Start focusing" icon="play" onPress={focus.start} />}
+      {active && (
+        <Row gap={10}>
+          <Button
+            style={{ flex: 1 }}
+            title={session.phase === 'paused' ? 'Resume' : 'Pause'}
+            icon={session.phase === 'paused' ? 'play' : 'pause'}
+            variant="secondary"
+            onPress={session.phase === 'paused' ? focus.resume : focus.pause}
+          />
+          <Button style={{ flex: 1 }} title="End early" variant="ghost" onPress={() => setEnding(true)} />
+        </Row>
+      )}
+    </Card>
+  );
 
   return (
-    <Screen style={{ gap: 18, paddingTop: 8 }}>
+    <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
-      <Card style={{ gap: 18 }}>
-        {session.phase === 'idle' && (
-          <View style={{ gap: 8 }}>
-            <T variant="small" weight="bold" style={{ color: t.text }}>Session length</T>
-            <ChipRow>
-              {FOCUS_LENGTHS.map((m) => (
-                <Chip key={m} label={`${m} min`} a11yLabel={`${m} minutes`} selected={focus.length === m} onPress={() => focus.setLength(m)} />
-              ))}
-            </ChipRow>
-          </View>
-        )}
-        <TimerRing
-          progress={session.phase === 'break' ? 1 : active ? 1 - left / total : 0}
-          time={session.phase === 'break' ? 'Done' : clock(left)}
-          label={label}
-          breathing={session.phase === 'running'}
-        />
-        {active && (
-          <T style={{ textAlign: 'center' }} weight="semibold">
-            {session.phase === 'paused' ? "Paused. Pick it back up when you're ready." : 'Phone down, eyes on one thing.'}
-          </T>
-        )}
-        {session.phase !== 'break' && <SoundChips />}
-        {session.phase === 'idle' && <Button title="Start focusing" icon="play" onPress={focus.start} />}
-        {active && (
-          <Row gap={10}>
-            <Button
-              style={{ flex: 1 }}
-              title={session.phase === 'paused' ? 'Resume' : 'Pause'}
-              icon={session.phase === 'paused' ? 'play' : 'pause'}
-              variant="secondary"
-              onPress={session.phase === 'paused' ? focus.resume : focus.pause}
-            />
-            <Button style={{ flex: 1 }} title="End early" variant="ghost" onPress={() => setEnding(true)} />
-          </Row>
-        )}
-      </Card>
-      {session.phase === 'break' && <BreakCard />}
+      {session.phase === 'break' ? <BreakCard /> : timer}
       <TodayRow />
       <EndSheet visible={ending && active} onClose={() => setEnding(false)} />
     </Screen>

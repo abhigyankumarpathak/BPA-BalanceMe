@@ -114,7 +114,7 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
             style={{
               backgroundColor: t.surface,
               borderRadius: 20,
-              borderLeftWidth: 6,
+              borderLeftWidth: 5,
               borderLeftColor: t.pop,
               padding: 16,
               gap: 12,
@@ -148,20 +148,21 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
                 <Icon name="close" size={22} color={t.muted} />
               </Pressable>
             </Row>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {idea ? (
-                <>
-                  <Button small title="I did it" icon="checkmark" onPress={() => onDid(idea)} />
-                  <Button small title="Show another" variant="secondary" onPress={onAnother} />
-                </>
-              ) : (
-                <>
-                  <Button small title="Try a swap" onPress={onSwap} />
-                  <Button small title="5 more minutes" variant="secondary" onPress={onSnooze} />
-                  <Button small title="I'm good" variant="ghost" onPress={onGood} />
-                </>
-              )}
-            </View>
+            {/* Main answer on its own row, the other two share the row under it */}
+            {idea ? (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Button small style={{ flex: 1, paddingHorizontal: 8 }} title="I did it" icon="checkmark" onPress={() => onDid(idea)} />
+                <Button small style={{ flex: 1, paddingHorizontal: 8 }} title="Show another" variant="secondary" onPress={onAnother} />
+              </View>
+            ) : (
+              <View style={{ gap: 8 }}>
+                <Button small title="Try a swap" onPress={onSwap} />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button small style={{ flex: 1, paddingHorizontal: 8 }} title="5 more minutes" variant="secondary" onPress={onSnooze} />
+                  <Button small style={{ flex: 1, paddingHorizontal: 8 }} title="I'm good" variant="ghost" onPress={onGood} />
+                </View>
+              </View>
+            )}
           </View>
         </Animated.View>
       </View>
