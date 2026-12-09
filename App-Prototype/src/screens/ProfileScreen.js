@@ -45,7 +45,7 @@ function PopColorPicker({ onPick }) {
                   {on && <Icon name="checkmark" size={20} color={t.text} />}
                 </View>
               </View>
-              <Text style={{ fontSize: 12, fontFamily: on ? FONTS.heavy : FONTS.semibold, color: on ? t.text : t.muted }}>{p.name}</Text>
+              <Text style={{ fontSize: 13, fontFamily: on ? FONTS.heavy : FONTS.semibold, color: on ? t.text : t.muted }}>{p.name}</Text>
             </Pressable>
           );
         })}

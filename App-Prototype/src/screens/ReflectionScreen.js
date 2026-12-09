@@ -121,7 +121,7 @@ function MoodStrip({ days, moods, today }) {
               >
                 {m && <Text style={{ fontSize: 20 }}>{m.emoji}</Text>}
               </View>
-              <Text style={{ fontSize: 12, fontFamily: isToday ? FONTS.heavy : FONTS.semibold, color: isToday ? t.text : t.muted }}>
+              <Text style={{ fontSize: 13, fontFamily: isToday ? FONTS.heavy : FONTS.semibold, color: isToday ? t.text : t.muted }}>
                 {isToday ? 'Today' : dayShort(d)}
               </Text>
             </View>

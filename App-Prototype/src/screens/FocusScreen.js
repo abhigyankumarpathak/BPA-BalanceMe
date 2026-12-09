@@ -27,7 +27,7 @@ const TIPS = [
 ];
 const minutesText = (n) => `${n} minute${n === 1 ? '' : 's'}`;
 
-function TimerRing({ progress, time, label, breathing }) {
+function TimerRing({ progress, time, label, breathing, color }) {
   const t = useTheme();
   const reduce = useReduceMotion();
   const size = 220;
@@ -74,7 +74,7 @@ function TimerRing({ progress, time, label, breathing }) {
             cx={c}
             cy={c}
             r={r}
-            stroke={t.pop}
+            stroke={color || t.pop}
             strokeWidth={stroke}
             fill="none"
             strokeLinecap="round"
@@ -170,8 +170,9 @@ function TodayRow() {
   );
 }
 
-// People still checking in (anyone quiet for 90 seconds has left)
-const present = (people, now) => (people || []).filter((p) => p.me || now - p.lastSeen < ROOM_STALE_MS);
+// People still checking in (anyone quiet for 90 seconds has left). Your own row only counts while
+// you're actually in that room, so an old row from a closed app never shows you as still there.
+const present = (people, now, mine) => (people || []).filter((p) => (p.me ? mine : now - p.lastSeen < ROOM_STALE_MS));
 const phaseText = (c) => `${c.phase === 'focus' ? 'Focus' : 'Break'} · ${Math.max(1, Math.ceil(c.leftMs / 60000))} min left`;
 
 // First-letter bubbles for up to 5 people, then "+n"
@@ -185,7 +186,7 @@ function Faces({ people }) {
           key={i}
           style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? t.sageSoft : t.mint }}
         >
-          <Text style={{ fontFamily: FONTS.bold, fontSize: 12, color: t.text }}>{p.me ? 'Y' : p.letter}</Text>
+          <Text style={{ fontFamily: FONTS.bold, fontSize: 13, color: t.text }}>{p.me ? 'Y' : p.letter}</Text>
         </View>
       ))}
       {people.length > 5 && <T variant="small" weight="semibold">+{people.length - 5}</T>}
@@ -238,7 +239,7 @@ function StudyRooms() {
         </Row>
         {error && <ErrorNote>{JOIN_ERROR}</ErrorNote>}
         {ROOMS.map((r, i) => {
-          const people = present(overview[r.key], now);
+          const people = present(overview[r.key], now, focus.room?.key === r.key);
           const n = people.length;
           const count = n ? `${n} focusing` : 'No one yet';
           return (
@@ -285,7 +286,7 @@ function RoomView() {
   const members = useRoomMembers(key);
   const now = useNow(true);
   const c = roomClock(now);
-  const people = present(members, now);
+  const people = present(members, now, true);
   const mins = Math.max(1, Math.ceil(c.leftMs / 60000));
   const label = c.phase === 'focus' ? `Focus, ${minutesText(mins)} left` : `Break, ${minutesText(mins)} until the next focus block`;
   return (
@@ -294,7 +295,7 @@ function RoomView() {
         <T variant="label">Study room</T>
         <T variant="h2" accessibilityRole="header">{roomName(key)}</T>
       </View>
-      <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} />
+      <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} color={t.primary} />
       <T style={{ textAlign: 'center', marginTop: -4 }} weight="semibold" aria-live="polite">
         {c.phase === 'focus'
           ? 'Phone down, eyes on one thing.'

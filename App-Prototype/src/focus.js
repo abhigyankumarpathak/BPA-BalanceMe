@@ -19,6 +19,8 @@ const SOUND_FILES = {
 };
 export const BREAK_MS = 5 * 60000;
 const MINUTE = 60000;
+// Minutes of a room's focus block you need to be there for to count it as a finished session
+const ROOM_MIN_FINISH = 10;
 
 export const ROOMS = [
   { key: 'homework', name: 'Homework hour' },
@@ -119,8 +121,9 @@ export function FocusProvider({ children }) {
       if (s.roomKey) row.roomKey = s.roomKey;
       const result = await save(row);
       const stone = stoneMessage(result);
-      if (stone) setToast(s.roomKey && completed ? `Nice work! ${actualMinutes} minutes of focus.\n${stone}` : stone);
-      else if (s.roomKey && completed) setToast(`Nice work! ${actualMinutes} minutes of focus. Time for a break.`);
+      const mins = `${actualMinutes} minute${actualMinutes === 1 ? '' : 's'}`;
+      if (stone) setToast(s.roomKey && completed ? `Nice work! ${mins} of focus.\n${stone}` : stone);
+      else if (s.roomKey && completed) setToast(`Nice work! ${mins} of focus. Time for a break.`);
       else if (!completed) setToast('Session saved.');
     } catch {
       setToast({ text: "Couldn't save this session. Check your connection.", tone: 'error' });
@@ -156,11 +159,13 @@ export function FocusProvider({ children }) {
   }, [session.phase, session.endAt]);
 
   // Saves the part of a room's focus block you were there for (a minute or more).
-  // Staying until the block ends counts as finishing it.
+  // Staying until the block ends counts as finishing it, as long as you were there for at least
+  // 10 minutes of it. Shorter stays are saved like a session ended early.
   const saveRoomBlock = (r, c, until, completed) => {
     const from = Math.max(r.joinedAt, c.blockStart);
     const mins = Math.min(ROOM_FOCUS_MINUTES, Math.round((until - from) / MINUTE));
-    if (mins >= 1) record({ startedAt: from, minutes: ROOM_FOCUS_MINUTES, sound: soundRef.current, roomKey: r.key }, mins, completed);
+    const finished = completed && mins >= ROOM_MIN_FINISH;
+    if (mins >= 1) record({ startedAt: from, minutes: ROOM_FOCUS_MINUTES, sound: soundRef.current, roomKey: r.key }, mins, finished);
   };
 
   // At each switch between focus and break: save the block that just ended, and start or stop the sound
@@ -198,6 +203,13 @@ export function FocusProvider({ children }) {
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, live, settings?.showNameInRooms]);
+
+  // The room only lives in memory, so after a reload or a closed app you're not in one anymore.
+  // Clear any row the backend still has for you, so nobody (you included) sees you in a room.
+  useEffect(() => {
+    if (live && !roomRef.current) leaveRemote().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live]);
 
   // Stop the sound if the app closes this (for example on sign-out), and leave any room
   useEffect(

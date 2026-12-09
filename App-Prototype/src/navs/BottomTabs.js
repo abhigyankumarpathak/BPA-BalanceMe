@@ -32,7 +32,7 @@ function FocusPill({ onPress }) {
   if (focus.room) {
     // In a study room: the room's own clock
     const c = roomClock(now);
-    text = `${roomName(focus.room.key)} · ${c.phase === 'focus' ? 'Focus' : 'Break'} · ${clock(c.leftMs)}`;
+    text = `${roomName(focus.room.key)} · ${c.phase === 'focus' ? 'Focus' : 'Break'} · ${clock(c.leftMs)} left`;
     spokenText = `${roomName(focus.room.key)}, ${c.phase}, ${Math.ceil(c.leftMs / 60000)} minutes left. Go to Focus.`;
   } else if (phase === 'running' || phase === 'paused') {
     text = `${phase === 'paused' ? 'Paused' : 'Focusing'} · ${clock(focus.leftMs(now))} left`;

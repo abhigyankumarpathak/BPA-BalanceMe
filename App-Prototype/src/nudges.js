@@ -77,20 +77,24 @@ function Banner({ nudge, onSwap, onAnother, onDid, onSnooze, onGood, onClose, on
       Animated.timing(slide, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
   }, [slide, reduce]);
 
-  // While the user is in the banner (they tabbed or clicked into a button), it never closes by itself.
-  // The app moves focus to the banner itself when it opens, so screen readers start there, but that
-  // doesn't count: only focus on something inside it does.
+  // While the user is in the banner (they tabbed into it, or clicked or tapped it), it never closes by
+  // itself. The app moves focus to the banner itself when it opens, so screen readers start there, but
+  // that alone doesn't count.
   useEffect(() => {
     if (Platform.OS !== 'web' || !el?.addEventListener) return undefined;
     const on = (e) => e.target !== el && onFocusChange(true);
-    const off = (e) => (!el.contains(e.relatedTarget) || e.relatedTarget === el) && onFocusChange(false);
+    const off = (e) => !el.contains(e.relatedTarget) && onFocusChange(false);
+    // A click or tap anywhere on the banner, text included, also keeps it open
+    const press = () => onFocusChange(true);
     el.addEventListener('focusin', on);
     el.addEventListener('focusout', off);
+    el.addEventListener('pointerdown', press);
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => {
       el.removeEventListener('focusin', on);
       el.removeEventListener('focusout', off);
+      el.removeEventListener('pointerdown', press);
       window.removeEventListener('keydown', onKey);
     };
   }, [el, onFocusChange, onClose]);

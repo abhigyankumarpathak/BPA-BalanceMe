@@ -7,7 +7,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { isOverPlan, RECAP_STYLE_STONE, RECAP_STYLES, stonesFor } from '../convex/options';
 import { useApp, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
-import { Button, Card, ErrorNote, focusRing, Header, HeaderButton, Icon, IconBubble, Portal, Row, Segmented, Skeleton, T, trapTab, Wordmark } from './ui';
+import { Button, Card, ErrorNote, focusRing, Header, HeaderButton, Icon, IconBubble, PlanLegend, Portal, Row, Segmented, Skeleton, T, trapTab, Wordmark } from './ui';
 import { easeOut, useElapsed } from './motion';
 import { addDays, dayShort, fromKey, sevenDays, weekStart } from './dates';
 import { useRecapWeek, useStack } from './data';
@@ -51,11 +51,13 @@ function summarize(week, plan, which) {
         : `Your mood stayed pretty steady ${which === 'this' ? 'this' : 'last'} week.`,
     );
   }
-  sentences.push(
-    week.focusMinutes > 0
-      ? `You focused for ${fmt(week.focusMinutes)} and logged ${plural(week.wins, 'offline win', 'offline wins')}.`
-      : 'Try one focus session next week. Even 15 minutes counts.',
-  );
+  const wins = plural(week.wins, 'offline win', 'offline wins');
+  if (week.focusMinutes > 0) {
+    sentences.push(week.wins ? `You focused for ${fmt(week.focusMinutes)} and logged ${wins}.` : `You focused for ${fmt(week.focusMinutes)}.`);
+  } else {
+    if (week.wins) sentences.push(`You logged ${wins}.`);
+    sentences.push(`Try one focus session ${which === 'this' ? 'this' : 'next'} week. Even 15 minutes counts.`);
+  }
   const empty = !week.logs.length && !week.moods.length && !week.focusMinutes && !week.wins && !week.checkins;
   return { under: under.length, logged: week.logs.length, sentences, empty };
 }
@@ -104,7 +106,7 @@ function RecapChart({ days, week, plan, today, runKey, label }) {
                   <View style={{ width: 22, height: 10, borderRadius: 4, borderWidth: 1.5, borderColor: t.muted }} />
                 ) : null}
               </View>
-              <Text style={{ marginTop: 6, fontSize: 12, fontFamily: d === today ? FONTS.heavy : FONTS.semibold, color: d === today ? t.text : t.muted }}>
+              <Text style={{ marginTop: 6, fontSize: 13, fontFamily: d === today ? FONTS.heavy : FONTS.semibold, color: d === today ? t.text : t.muted }}>
                 {d === today ? 'Today' : dayShort(d)}
               </Text>
             </View>
@@ -185,10 +187,11 @@ export function RecapCard({ today }) {
             runKey={which}
             label={`${name}: ${sum.under} of ${sum.logged} logged days at or under plan`}
           />
+          <PlanLegend plan={plan} />
           <Row gap={8} style={{ alignItems: 'stretch' }}>
-            <Tile icon="timer-outline" value={fmt(week.focusMinutes)} label="Focus time" index={0} elapsed={tiles} />
-            <Tile icon="leaf-outline" value={week.wins} label="Offline wins" index={1} elapsed={tiles} />
-            <Tile icon="checkmark-circle-outline" value={week.checkins} label={'Goal check\u2011ins'} index={2} elapsed={tiles} />
+            <Tile icon="timer-outline" value={week.focusMinutes ? fmt(week.focusMinutes) : 'None'} label="Focus time" index={0} elapsed={tiles} />
+            <Tile icon="leaf-outline" value={week.wins || 'None'} label="Offline wins" index={1} elapsed={tiles} />
+            <Tile icon="checkmark-circle-outline" value={week.checkins || 'None'} label={'Goal check\u2011ins'} index={2} elapsed={tiles} />
           </Row>
           <T aria-live="polite">{sum.sentences.join(' ')}</T>
           <Button title="Make a share card" icon="image-outline" variant="secondary" onPress={() => setSharing(true)} />
@@ -271,9 +274,9 @@ function ShareCard({ kind, width, info }) {
   const h = (width * 16) / 9;
   const bg = kind === 'stones' || kind === 'sunrise' ? t.mint : t.surface;
   const stats = [
-    info.logged ? [`${info.under} of ${info.logged}`, 'days under my plan'] : null,
-    [fmt(info.focus), 'of focus'],
-    [String(info.wins), info.wins === 1 ? 'offline win' : 'offline wins'],
+    info.logged ? [`${info.under} of ${info.logged}`, 'days at or under my plan'] : null,
+    info.focus ? [fmt(info.focus), 'of focus'] : null,
+    info.wins ? [String(info.wins), info.wins === 1 ? 'offline win' : 'offline wins'] : null,
     [String(info.stones), info.stones === 1 ? 'stone stacked' : 'stones stacked'],
   ].filter(Boolean);
   const label = `My week on BalanceMe, ${info.range}. ${stats.map((s) => s.join(' ')).join('. ')}. Less screen. More you.`;
@@ -349,8 +352,10 @@ function ShareScreen({ onClose, info }) {
   const stack = useStack();
   const panel = useRef(null);
   const stones = stack ? Math.max(stack.bestStone, stonesFor(stack.total)) : 0;
+  // Worked out on every render, so the saved style shows once the stack has loaded
   const saved = settings.recapStyle;
-  const [kind, setKind] = useState(stones >= (RECAP_STYLE_STONE[saved] ?? 0) ? saved : 'stones');
+  const [picked, setPicked] = useState(null);
+  const kind = picked ?? (stones >= (RECAP_STYLE_STONE[saved] ?? 0) ? saved : 'stones');
   const [error, setError] = useState(false);
   // The card fits the phone frame (420 wide on a computer) and keeps its 9:16 shape
   const cardWidth = Math.min(Math.min(width, 420) - 40, 320);
@@ -367,11 +372,11 @@ function ShareScreen({ onClose, info }) {
   }, [onClose]);
 
   const pick = (next) => {
-    const before = kind;
-    setKind(next);
+    const before = picked;
+    setPicked(next);
     setError(false);
     updateSettings({ recapStyle: next }).catch(() => {
-      setKind(before);
+      setPicked(before);
       setError(true);
     });
   };

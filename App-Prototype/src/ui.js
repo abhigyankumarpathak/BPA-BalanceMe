@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useOffline, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
-import { MOODS } from './mockData';
+import Svg, { Line } from 'react-native-svg';
+import { fmt, MOODS } from './mockData';
 import { useReduceMotion } from './motion';
 
 // Leave the app for the BalanceMe website. On the web the app lives at /app/, so the site is one level up.
@@ -429,7 +430,7 @@ export function MoodPicker({ value, onChange }) {
             ]}
           >
             <Text style={{ fontSize: 28 }}>{m.emoji}</Text>
-            <Text style={{ fontSize: 11, fontFamily: FONTS.semibold, color: on ? t.onPrimary : t.muted }}>{m.label}</Text>
+            <Text style={{ fontSize: 13, fontFamily: FONTS.semibold, color: on ? t.onPrimary : t.muted }}>{m.label}</Text>
           </Pressable>
         );
       })}
@@ -453,18 +454,41 @@ export function Disclaimer() {
     >
       <Icon name="information-circle-outline" size={18} color={t.muted} />
       {isDemo ? (
-        <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
+        <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: t.muted, fontFamily: FONTS.regular }}>
           <Text style={{ fontFamily: FONTS.bold }}>Demo account. </Text>
           This is sample data, and nothing you change here is saved.
         </Text>
       ) : (
-        <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: t.muted, fontFamily: FONTS.regular }}>
+        <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: t.muted, fontFamily: FONTS.regular }}>
           <Text style={{ fontFamily: FONTS.bold }}>Student prototype. </Text>
           Everything you log is saved to your account. BalanceMe can't read your
           phone's real screen time yet, so you add it yourself.
         </Text>
       )}
     </View>
+  );
+}
+
+// Key for the screen time bar charts: shapes and words, so over plan never depends on color alone
+export function PlanLegend({ plan }) {
+  const t = useTheme();
+  return (
+    <Row gap={14} style={{ flexWrap: 'wrap' }}>
+      <Row gap={6}>
+        <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: t.primary }} />
+        <T variant="small">At or under plan</T>
+      </Row>
+      <Row gap={6}>
+        <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: t.sage, borderWidth: 2, borderColor: t.primary }} />
+        <T variant="small">Over plan</T>
+      </Row>
+      <Row gap={6}>
+        <Svg width={18} height={4}>
+          <Line x1="0" y1="2" x2="18" y2="2" stroke={t.text} strokeWidth={2} strokeDasharray="5 3" />
+        </Svg>
+        <T variant="small">Plan {fmt(plan)}</T>
+      </Row>
+    </Row>
   );
 }
 
@@ -807,7 +831,7 @@ export function Header({ title, left, onProfile }) {
         </Row>
       )}
       {/* On a phone's browser there is no frame around the app, so offer the way back here */}
-      {Platform.OS === 'web' && width <= 500 && <HeaderButton icon="globe-outline" label="Back to the website" onPress={goToWebsite} />}
+      {onProfile && Platform.OS === 'web' && width <= 500 && <HeaderButton icon="globe-outline" label="Back to the website" onPress={goToWebsite} />}
       {onProfile && <Avatar onPress={onProfile} />}
     </View>
   );

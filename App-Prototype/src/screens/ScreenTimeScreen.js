@@ -5,7 +5,7 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { MAX_LOG_MINUTES, TRIGGERS } from '../../convex/options';
 import { SLOW_SAVE, useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, TipLine, Toast } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, PlanLegend, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, TipLine, Toast } from '../ui';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { stoneMessage, useSaveScreenLog, useScreenLogs } from '../data';
@@ -157,7 +157,7 @@ function DayBar({ date, log, plan, max, height, progress, selected, isToday, onP
       <Text
         style={{
           marginTop: 6,
-          fontSize: 12,
+          fontSize: 13,
           fontFamily: isToday || selected ? FONTS.heavy : FONTS.semibold,
           color: isToday || selected ? t.text : t.muted,
         }}
@@ -228,23 +228,7 @@ function WeekCard({ days, logs, plan, today, runKey }) {
         </View>
       </View>
 
-      {/* Legend: shapes and words, so over plan never depends on color alone */}
-      <Row gap={14} style={{ flexWrap: 'wrap' }}>
-        <Row gap={6}>
-          <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: t.primary }} />
-          <T variant="small">Under plan</T>
-        </Row>
-        <Row gap={6}>
-          <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: t.sage, borderWidth: 2, borderColor: t.primary }} />
-          <T variant="small">Over plan</T>
-        </Row>
-        <Row gap={6}>
-          <Svg width={18} height={4}>
-            <Line x1="0" y1="2" x2="18" y2="2" stroke={t.text} strokeWidth={2} strokeDasharray="5 3" />
-          </Svg>
-          <T variant="small">Plan {fmt(plan)}</T>
-        </Row>
-      </Row>
+      <PlanLegend plan={plan} />
 
       <Divider />
       {logged.length === 0 ? (
