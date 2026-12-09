@@ -1,5 +1,5 @@
 // Screen Time: today's time next to the plan, the last 7 days, and a sheet to log today's total
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { MAX_LOG_MINUTES, TRIGGERS } from '../../convex/options';
@@ -379,7 +379,7 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
   );
 }
 
-export default function ScreenTimeScreen({ tab }) {
+export default function ScreenTimeScreen({ tab, intent }) {
   const { settings } = useApp();
   const today = todayKey();
   const days = lastSevenDays(today);
@@ -395,6 +395,11 @@ export default function ScreenTimeScreen({ tab }) {
     setSheetKey((k) => k + 1); // fresh form every time it opens
     setSheet(true);
   };
+
+  // Today's three on the Goals tab can send you here to log today
+  useEffect(() => {
+    if (intent === 'log') open();
+  }, [intent]);
 
   const log = logs?.[today];
 

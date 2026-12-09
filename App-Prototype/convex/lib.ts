@@ -1,7 +1,20 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { MutationCtx, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { DAILY_XP_CAP, DEFAULT_SETTINGS, isDateKey, isOverPlan, levelFor, levelName, levelStart, xpFor, XpSource } from "./options";
+import {
+  DAILY_XP_CAP,
+  DEFAULT_SETTINGS,
+  isDateKey,
+  isOverPlan,
+  levelFor,
+  levelName,
+  levelStart,
+  shiftDate,
+  streakFrom,
+  todayThree,
+  xpFor,
+  XpSource,
+} from "./options";
 
 // The signed-in user's id, or an error for anyone signed out
 export async function requireUser(ctx: QueryCtx) {
@@ -31,12 +44,20 @@ export async function getProgressRow(ctx: QueryCtx, userId: Id<"users">) {
 // ---- XP ----
 
 // What an action earned. levelUp is true when it reached a new level.
-export type Reward = { xp: number; xpTotal: number; level: number; levelName: string; levelUp: boolean };
+// balanced is true when the action finished Today's three.
+export type Reward = { xp: number; xpTotal: number; level: number; levelName: string; levelUp: boolean; balanced?: boolean };
 
 // Two rewards from the same action (say a log that also checked off a goal) as one
 export function mergeRewards(a: Reward | null, b: Reward | null): Reward | null {
   if (!a || !b) return a || b;
-  return { xp: a.xp + b.xp, xpTotal: b.xpTotal, level: b.level, levelName: b.levelName, levelUp: a.levelUp || b.levelUp };
+  return {
+    xp: a.xp + b.xp,
+    xpTotal: b.xpTotal,
+    level: b.level,
+    levelName: b.levelName,
+    levelUp: a.levelUp || b.levelUp,
+    balanced: a.balanced || b.balanced,
+  };
 }
 
 // The old goal stack gave a stone at each of these total check-ins. Only used to carry stones over.
@@ -120,8 +141,34 @@ export async function award(
   await ctx.db.insert("xpEvents", { userId, date, at: Date.now(), source, refKey, xp });
   const total = progress.xp + xp;
   const level = Math.max(progress.level, levelFor(total));
-  await ctx.db.patch(progress._id, { xp: total, level, counts: { ...progress.counts, [source]: (progress.counts[source] ?? 0) + 1 } });
-  return { xp, xpTotal: total, level, levelName: levelName(level), levelUp: level > progress.level };
+  const patch: Partial<Doc<"progress">> = { xp: total, level, counts: { ...progress.counts, [source]: (progress.counts[source] ?? 0) + 1 } };
+  // The first thing done on a day can only make the streak longer, so check the record then
+  if (!today.some((e) => e.source !== "carryOver")) {
+    const { streak } = streakFrom(await activeDates(ctx, userId, date), date);
+    if (streak > progress.longestStreak) patch.longestStreak = streak;
+  }
+  await ctx.db.patch(progress._id, patch);
+  let reward: Reward = { xp, xpTotal: total, level, levelName: levelName(level), levelUp: level > progress.level };
+
+  // Finishing Today's three gives the day bonus, once a day
+  if (source !== "dayBonus") {
+    const before = todayThree(today.map((e) => e.source));
+    const after = todayThree([...today.map((e) => e.source), source]);
+    if (after.balanced && !before.balanced) {
+      const bonus = await award(ctx, userId, { source: "dayBonus", refKey: `day:${date}`, date });
+      reward = { ...(mergeRewards(reward, bonus) as Reward), balanced: true };
+    }
+  }
+  return reward;
+}
+
+// Days with anything done in the last 10 weeks (the carry-over from before XP doesn't count)
+export async function activeDates(ctx: QueryCtx, userId: Id<"users">, today: string) {
+  const events = await ctx.db
+    .query("xpEvents")
+    .withIndex("by_user_date", (q) => q.eq("userId", userId).gte("date", shiftDate(today, -70)).lte("date", today))
+    .collect();
+  return [...new Set(events.filter((e) => e.source !== "carryOver").map((e) => e.date))];
 }
 
 // Checks off every active goal of one kind for a day (done), or takes back the

@@ -140,10 +140,12 @@ export function makeDemoData() {
 
   // XP: 680, so Jordan is Level 4 (Steady Stone), 20 XP from Balancer. Today's log already earned
   // its XP (and checked off the screen time goal), so two more things today reach level 5.
+  // A log on each of the last 13 days makes a 14-day streak with both rest days left.
   const progress = {
     xp: 680,
     events: [
-      { source: 'carryOver', refKey: 'carryOver', date: addDays(today, -14), xp: 655 },
+      { source: 'carryOver', refKey: 'carryOver', date: addDays(today, -14), xp: 525 },
+      ...Array.from({ length: 13 }, (_, i) => ({ source: 'log', refKey: `log:${addDays(today, -(i + 1))}`, date: addDays(today, -(i + 1)), xp: 10 })),
       { source: 'log', refKey: `log:${today}`, date: today, xp: 10 },
       { source: 'plan', refKey: `plan:${today}`, date: today, xp: 5 },
       { source: 'goal', refKey: `goal:g1:${today}`, date: today, xp: 10 },

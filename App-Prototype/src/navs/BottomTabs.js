@@ -68,7 +68,12 @@ export default function BottomTabs({ onProfile }) {
   const { openMinute } = useWellbeing();
   const progress = useProgress();
   const showXp = useShowXp();
-  const goTo = (key) => setActive(TABS.findIndex((x) => x.key === key));
+  // intent asks the new tab to open something, for example 'log' opens the Screen Time log sheet
+  const [intent, setIntent] = useState(null);
+  const goTo = (key, next = null) => {
+    setIntent(next);
+    setActive(TABS.findIndex((x) => x.key === key));
+  };
   // The avatar's ring shows XP toward the next level (a plain ring when XP is turned off)
   const xp =
     showXp && progress
@@ -79,7 +84,7 @@ export default function BottomTabs({ onProfile }) {
     <TabsContext.Provider value={{ goTo }}>
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
         <Header onProfile={onProfile} onMinute={() => openMinute()} xp={xp} />
-        <Tab key={active} tab={TABS[active]} />
+        <Tab key={active} tab={TABS[active]} intent={intent} />
         {TABS[active].key !== 'focus' && <FocusPill onPress={() => goTo('focus')} />}
         <View
           accessibilityRole="tablist"

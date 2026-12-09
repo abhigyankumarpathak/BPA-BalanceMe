@@ -10,6 +10,7 @@ import {
   levelName,
   OFFLINE_GOAL_MINUTES,
   ROOM_KEYS,
+  todayThree,
   xpFor,
 } from '../convex/options';
 import { SAMPLE_ROOMS } from './mockData';
@@ -25,7 +26,9 @@ const clean = (row) => Object.fromEntries(Object.entries(row).filter(([, v]) => 
 
 // Two rewards from one action as one (same as mergeRewards in convex/lib.ts)
 const merge = (a, b) =>
-  !a || !b ? a || b : { xp: a.xp + b.xp, xpTotal: b.xpTotal, level: b.level, levelName: b.levelName, levelUp: a.levelUp || b.levelUp };
+  !a || !b
+    ? a || b
+    : { xp: a.xp + b.xp, xpTotal: b.xpTotal, level: b.level, levelName: b.levelName, levelUp: a.levelUp || b.levelUp, balanced: a.balanced || b.balanced };
 
 // The demo's version of award() in convex/lib.ts: same limits, kept in memory.
 // `list` is [{ source, refKey, date, amount }]. Returns [next demo data, reward].
@@ -38,8 +41,17 @@ function demoAward(d, list) {
     const total = progress.xp + xp;
     const before = levelFor(progress.xp);
     const level = levelFor(total);
+    const sources = progress.events.filter((e) => e.date === date).map((e) => e.source);
     progress = { ...progress, xp: total, events: [...progress.events, { source, refKey, date, xp }] };
     reward = merge(reward, { xp, xpTotal: total, level, levelName: levelName(level), levelUp: level > before });
+    // Finishing Today's three gives the day bonus, like award() does
+    if (!todayThree(sources).balanced && todayThree([...sources, source]).balanced) {
+      const bonus = xpFor('dayBonus', progress.events.filter((e) => e.date === date));
+      const withBonus = progress.xp + bonus;
+      progress = { ...progress, xp: withBonus, events: [...progress.events, { source: 'dayBonus', refKey: `day:${date}`, date, xp: bonus }] };
+      const lv = levelFor(withBonus);
+      reward = { ...merge(reward, { xp: bonus, xpTotal: withBonus, level: lv, levelName: levelName(lv), levelUp: lv > before }), balanced: true };
+    }
   });
   return [{ ...d, progress }, reward];
 }

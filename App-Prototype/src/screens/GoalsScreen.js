@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
 import { useTheme } from '../state';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
 import { addDays, todayKey, weekStart } from '../dates';
 import { useGoalActions, useGoals } from '../data';
 import { levelProgress, useProgress, useRewardText, useShowXp } from '../progress';
 import { LevelStack, MAX_STONES } from '../stack';
+import { useTabs } from '.';
+import { useWellbeing } from '../wellbeing';
 
 const TEMPLATES = [
   { kind: 'screen', title: 'Stay under my screen time plan' },
@@ -26,8 +28,87 @@ const AUTO_NOTE = {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// One of Today's three: a check circle and a short label, the whole thing is the button
+function DayItem({ label, done, spokenLabel, onPress }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      aria-label={`${spokenLabel}, ${done ? 'done' : 'not done yet'}`}
+      style={({ focused }) => [{ flex: 1, minHeight: 44, alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 12 }, focused && focusRing(t)]}
+    >
+      <View
+        style={{
+          width: 32,
+          height: 32,
+          borderRadius: 16,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: done ? t.primary : 'transparent',
+          borderWidth: done ? 0 : 2,
+          borderColor: t.switchOff,
+        }}
+      >
+        {done && <Icon name="checkmark" size={18} color={t.onPrimary} />}
+      </View>
+      <T variant="small" style={{ color: t.text, textAlign: 'center' }}>{label}</T>
+    </Pressable>
+  );
+}
+
+// Today's three (mood, screen time, one healthy step) and the streak line
+function TodayThree({ progress, onStep }) {
+  const showXp = useShowXp();
+  const { goTo } = useTabs();
+  const { three, streak, restLeft } = progress;
+  const streakLine =
+    streak === 0
+      ? 'Do one thing today to start a streak.'
+      : `${streak}-day streak · ${restLeft === 0 ? 'Rest days come back Monday' : `${plural(restLeft, 'rest day')} left this week`}`;
+  return (
+    <View style={{ gap: 12 }}>
+      <T variant="label">Today's three</T>
+      {three.balanced ? (
+        <Row gap={10}>
+          <Icon name="checkmark-circle" size={22} color={useTheme().primary} />
+          <T style={{ flex: 1 }} aria-live="polite">Day balanced.{showXp ? ' +15 XP' : ''}</T>
+        </Row>
+      ) : (
+        <Row gap={8}>
+          <DayItem label="Mood" spokenLabel="Mood check-in" done={three.mood} onPress={() => goTo('reflection')} />
+          <DayItem label="Screen time" spokenLabel="Screen time, log today's time" done={three.log} onPress={() => goTo('screen-time', 'log')} />
+          <DayItem label="Healthy step" spokenLabel="One healthy step" done={three.step} onPress={onStep} />
+        </Row>
+      )}
+      <QuietRow icon="leaf-outline">{streakLine}</QuietRow>
+    </View>
+  );
+}
+
+// "One healthy step": any one of these counts
+function StepSheet({ visible, onClose }) {
+  const { goTo } = useTabs();
+  const { openMinute } = useWellbeing();
+  const go = (fn) => {
+    onClose();
+    fn();
+  };
+  return (
+    <Sheet visible={visible} title="One healthy step" onClose={onClose}>
+      <T variant="muted">Any one of these counts.</T>
+      <View>
+        <LinkRow icon="heart-outline" title="Take a minute" onPress={() => go(() => openMinute())} />
+        <LinkRow icon="swap-horizontal-outline" title="Do a swap" onPress={() => go(() => goTo('nudges'))} />
+        <LinkRow icon="timer-outline" title="Start a focus session" onPress={() => go(() => goTo('focus'))} />
+        <LinkRow icon="checkmark-circle-outline" title="Check off a goal" onPress={onClose} />
+      </View>
+    </Sheet>
+  );
+}
+
 // The main card: your level as a stack of stones, and the XP to the next level
-function StackCard({ progress }) {
+function StackCard({ progress, onStep }) {
   const t = useTheme();
   const showXp = useShowXp();
   const { level, levelName, nextXp, nextName, xp } = progress;
@@ -51,6 +132,8 @@ function StackCard({ progress }) {
           )}
         </View>
       </Row>
+      <Divider />
+      <TodayThree progress={progress} onStep={onStep} />
     </Card>
   );
 }
@@ -226,6 +309,7 @@ export default function GoalsScreen({ tab }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(false);
   const [toast, setToast] = useState(null);
+  const [step, setStep] = useState(false);
 
   const open = (goal = null) => {
     setSheetKey((k) => k + 1);
@@ -255,7 +339,7 @@ export default function GoalsScreen({ tab }) {
         <Loading heights={[200, 160, 160]} />
       ) : (
         <>
-          <StackCard progress={progress} />
+          <StackCard progress={progress} onStep={() => setStep(true)} />
           <Card style={{ gap: 16 }}>
             <T variant="h2" accessibilityRole="header">This week</T>
             {error && <ErrorNote />}
@@ -287,6 +371,7 @@ export default function GoalsScreen({ tab }) {
         onClose={() => setSheet(null)}
         onDone={() => setSheet(null)}
       />
+      <StepSheet visible={step} onClose={() => setStep(false)} />
       <Toast message={toast} onDone={() => setToast(null)} />
     </Screen>
   );

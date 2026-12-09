@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Text, View } from 'react-native';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
-import { LEVEL_REWARDS, levelInfo, levelStart } from '../convex/options';
+import { LEVEL_REWARDS, levelInfo, levelStart, streakFrom, todayThree } from '../convex/options';
 import { useApp, useTheme } from './state';
 import { FONTS } from './themes';
 import { Button, Sheet, T } from './ui';
@@ -19,12 +19,22 @@ export function useProgress() {
   const today = todayKey();
   const remote = useQuery(api.progress.summary, live ? { today } : 'skip');
   if (isDemo) {
-    const todayXp = demo.progress.events.filter((e) => e.date === today).reduce((sum, e) => sum + e.xp, 0);
-    return { ...levelInfo(demo.progress.xp), todayXp };
+    const events = demo.progress.events.filter((e) => e.source !== 'carryOver');
+    const todays = events.filter((e) => e.date === today);
+    const { streak, restLeft } = streakFrom([...new Set(events.map((e) => e.date))], today);
+    return {
+      ...levelInfo(demo.progress.xp),
+      todayXp: todays.reduce((sum, e) => sum + e.xp, 0),
+      three: todayThree(todays.map((e) => e.source)),
+      streak,
+      restLeft,
+      welcomeBack: false,
+    };
   }
-  if (!live) return { ...levelInfo(0), todayXp: 0 };
+  const empty = { ...levelInfo(0), todayXp: 0, three: todayThree([]), streak: 0, restLeft: 2, welcomeBack: false };
+  if (!live) return empty;
   if (remote === undefined || remote?.needsSetup) return undefined;
-  return remote || { ...levelInfo(0), todayXp: 0 };
+  return remote || empty;
 }
 
 // "Show XP and levels" in Profile. Off hides XP numbers, the avatar ring and level-up sheets.
@@ -51,6 +61,8 @@ export function useRewardText() {
   const { showsLevelUp } = useContext(RewardContext);
   return (text, reward) => {
     if (showsLevelUp(reward)) return null;
+    // Finishing Today's three gets its own message (with the day bonus in the XP line)
+    if (reward?.balanced) text = 'Day balanced. Nice work today.';
     const line = rewardMessage(reward, showXp);
     if (!line) return text || null;
     return text ? `${text}\n${line}` : line;
@@ -122,10 +134,33 @@ function LevelUpSheet({ reward, onClose }) {
   );
 }
 
-// Shows the level-up sheet. Goes inside the PortalHost.
+// Shown once after 3 or more days away. Never mentions the streak or missed days.
+function WelcomeBack() {
+  const { user } = useApp();
+  const progress = useProgress();
+  const markWelcomed = useMutation(api.progress.markWelcomed);
+  const [closed, setClosed] = useState(false);
+  const close = () => {
+    setClosed(true);
+    markWelcomed({ today: todayKey() }).catch(() => {});
+  };
+  return (
+    <Sheet visible={!!progress?.welcomeBack && !closed} title={`Welcome back, ${user?.name || 'friend'}`} onClose={close}>
+      <T>Good to see you. Your stack and XP are right where you left them.</T>
+      <Button title="Let's go" onPress={close} />
+    </Sheet>
+  );
+}
+
+// Shows the level-up and welcome back sheets. Goes inside the PortalHost.
 export function LevelUpHost() {
   const { levelUp, close } = useContext(RewardContext);
-  return <LevelUpSheet reward={levelUp} onClose={close} />;
+  return (
+    <>
+      <LevelUpSheet reward={levelUp} onClose={close} />
+      {!levelUp && <WelcomeBack />}
+    </>
+  );
 }
 
 // Wraps the main app (outside the PortalHost, so sheets and full-screen panels can use it too):

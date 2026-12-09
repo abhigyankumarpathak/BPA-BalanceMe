@@ -93,6 +93,46 @@ export function xpFor(source: string, today: { source: string; xp: number }[], a
   return Math.max(0, Math.min(amount, DAILY_XP_CAP - earned));
 }
 
+// ---- Today's three and the streak ----
+// Today's three: a mood check-in, a screen time log, and one healthy step
+export const STEP_SOURCES = ["goal", "focus", "win", "reset"];
+export function todayThree(sources: string[]) {
+  const mood = sources.includes("mood");
+  const log = sources.includes("log");
+  const step = sources.some((s) => STEP_SOURCES.includes(s));
+  return { mood, log, step, balanced: mood && log && step };
+}
+
+// Plain date math on "YYYY-MM-DD" keys (the server has no time zone of its own)
+const DAY_MS = 86400000;
+const toMs = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const toKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const shiftDate = (d: string, n: number) => toKey(toMs(d) + n * DAY_MS);
+export const daysBetween = (a: string, b: string) => Math.round((toMs(b) - toMs(a)) / DAY_MS);
+const mondayOf = (d: string) => shiftDate(d, -((new Date(toMs(d)).getUTCDay() + 6) % 7));
+
+// Every Monday to Sunday week has 2 rest days built in, so missing a day or two never ends
+// anything. A streak only ends when one week has a third missed day, and then nothing is said:
+// the next active day is just day 1. Today is still open, so it never counts as missed.
+export const REST_DAYS = 2;
+export function streakFrom(activeDates: string[], today: string) {
+  const active = new Set(activeDates);
+  const first = activeDates.reduce((min, d) => (d < min ? d : min), today);
+  const missed: Record<string, number> = {};
+  let streak = active.has(today) ? 1 : 0;
+  for (let d = shiftDate(today, -1); d >= first; d = shiftDate(d, -1)) {
+    if (active.has(d)) {
+      streak++;
+      continue;
+    }
+    const week = mondayOf(d);
+    missed[week] = (missed[week] ?? 0) + 1;
+    if (missed[week] > REST_DAYS) break;
+  }
+  const restLeft = Math.max(0, REST_DAYS - (missed[mondayOf(today)] ?? 0));
+  return { streak, restLeft };
+}
+
 // One stone per level up to 7, then the sun rises over the stack. Levels are never lost.
 export const LEVELS = [
   { name: "Pebble", xp: 0 },
