@@ -1,3 +1,9 @@
+import { createContext, useContext } from 'react';
+
+// Lets a screen send you to another tab (for example "See swap ideas" from Reflection)
+export const TabsContext = createContext({ goTo: () => {} });
+export const useTabs = () => useContext(TabsContext);
+
 // The five required sections, in tab order
 export const TABS = [
   {
@@ -11,7 +17,7 @@ export const TABS = [
     key: 'goals',
     short: 'Goals',
     title: 'Goals',
-    desc: 'Flexible goals that fit your life.',
+    desc: 'Flexible goals, and a stack that grows with you.',
     icon: 'flag',
   },
   {
@@ -32,7 +38,7 @@ export const TABS = [
     key: 'reflection',
     short: 'Reflection',
     title: 'Reflection & Insights',
-    desc: 'Notice how you feel, day by day.',
-    icon: 'sparkles',
+    desc: "How you're really doing, and what helps.",
+    icon: 'heart',
   },
 ];

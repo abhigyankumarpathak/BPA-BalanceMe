@@ -16,6 +16,8 @@ import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
 import BottomTabs from './src/navs/BottomTabs';
 import { FocusProvider } from './src/focus';
+import { LevelUpHost, ProgressProvider } from './src/progress';
+import { WellbeingProvider, WellbeingScreens } from './src/wellbeing';
 import { NudgeProvider } from './src/nudges';
 
 const isWeb = Platform.OS === 'web';
@@ -25,21 +27,29 @@ const skipLogin = isWeb && !!new URLSearchParams(window.location.search).get('de
 function MainApp() {
   const [profile, setProfile] = useState(false);
   return (
-    // Sheets and toasts open inside the PortalHost, so they stay within the phone frame on a computer
-    <PortalHost>
-      {/* A focus session keeps running while you switch tabs */}
-      <FocusProvider>
-        {/* Scroll check-ins slide down over any tab */}
-        <NudgeProvider>
-          <BottomTabs onProfile={() => setProfile(true)} />
-          {profile && (
-            <View style={StyleSheet.absoluteFill}>
-              <ProfileScreen onClose={() => setProfile(false)} />
-            </View>
-          )}
-        </NudgeProvider>
-      </FocusProvider>
-    </PortalHost>
+    // XP and level-ups for every action, and "Take a minute" / "Need to talk?" over any tab.
+    // These wrap the PortalHost so sheets and full-screen panels can reach them too.
+    <ProgressProvider>
+      <WellbeingProvider>
+        {/* Sheets and toasts open inside the PortalHost, so they stay within the phone frame on a computer */}
+        <PortalHost>
+          {/* A focus session keeps running while you switch tabs */}
+          <FocusProvider>
+            {/* Scroll check-ins slide down over any tab */}
+            <NudgeProvider>
+              <BottomTabs onProfile={() => setProfile(true)} />
+              {profile && (
+                <View style={StyleSheet.absoluteFill}>
+                  <ProfileScreen onClose={() => setProfile(false)} />
+                </View>
+              )}
+            </NudgeProvider>
+          </FocusProvider>
+          <WellbeingScreens />
+          <LevelUpHost />
+        </PortalHost>
+      </WellbeingProvider>
+    </ProgressProvider>
   );
 }
 

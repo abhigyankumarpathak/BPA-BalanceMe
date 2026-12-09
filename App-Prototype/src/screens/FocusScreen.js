@@ -11,6 +11,7 @@ import { todayKey } from '../dates';
 import { useFocusSessions, useRoomMembers, useRoomOverview } from '../data';
 import { fmt } from '../mockData';
 import { BREAK_MS, clock, roomClock, roomName, ROOMS, useFocus, useNow } from '../focus';
+import { useWellbeing } from '../wellbeing';
 
 // Two rows, so all seven fit on a small phone
 const SOUNDS = [
@@ -136,6 +137,7 @@ function EndSheet({ visible, onClose }) {
 function BreakCard() {
   const t = useTheme();
   const focus = useFocus();
+  const { openMinute } = useWellbeing();
   const { session } = focus;
   const now = useNow(true);
   const left = Math.max(0, session.breakEndAt - now);
@@ -144,9 +146,12 @@ function BreakCard() {
   // Takes the timer's place until the break is done or skipped
   return (
     <Card style={{ gap: 16 }}>
-      <T weight="bold" style={{ textAlign: 'center', color: t.primary }} aria-live="polite">
-        Nice work! {session.minutes} minutes of focus.
-      </T>
+      <View style={{ gap: 2 }}>
+        <T weight="bold" style={{ textAlign: 'center', color: t.primary }} aria-live="polite">
+          Nice work! {session.minutes} minutes of focus.
+        </T>
+        {session.xp && <T variant="small" style={{ textAlign: 'center' }}>{session.xp}</T>}
+      </View>
       <View style={{ alignItems: 'center', gap: 4 }}>
         <T variant="h2" accessibilityRole="header">{over ? "Break's over" : 'Take a 5-minute break'}</T>
         <Text
@@ -159,6 +164,7 @@ function BreakCard() {
       <View style={{ padding: 14, borderRadius: 16, backgroundColor: t.mint }}>
         <T style={{ textAlign: 'center' }} aria-live="polite">{over ? 'Ready when you are.' : tip}</T>
       </View>
+      <Button title="Breathe for a minute" icon="heart-outline" variant="ghost" onPress={() => openMinute('breathe')} />
       <Button title="Start another session" icon="play" onPress={focus.start} />
       <Button title={over ? 'Back to the timer' : 'Skip break'} variant="ghost" onPress={focus.reset} />
     </Card>

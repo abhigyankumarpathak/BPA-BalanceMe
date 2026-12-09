@@ -343,7 +343,7 @@ function Onboarding({ pending }) {
     },
     {
       title: 'How are you feeling right now?',
-      sub: 'Quick mood check-ins help you see how screen time affects you.',
+      sub: "BalanceMe is about how you feel, not just your screen time. Quick check-ins help you spot what affects your mood.",
       body: (
         <View style={{ gap: 12 }}>
           <MoodPicker value={mood} onChange={setMood} />

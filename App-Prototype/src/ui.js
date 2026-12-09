@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useOffline, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
-import Svg, { Line } from 'react-native-svg';
+import Svg, { Circle, Line } from 'react-native-svg';
 import { fmt, MOODS } from './mockData';
 import { useReduceMotion } from './motion';
 
@@ -303,6 +303,29 @@ export function QuietRow({ icon, children }) {
   );
 }
 
+// A quiet row that opens something: icon, a bold lead-in, a muted line and a chevron
+export function LinkRow({ icon, title, children, onPress, label }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label || `${title} ${children || ''}`.trim()}
+      style={({ focused, pressed }) => [
+        { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, borderRadius: 12, opacity: pressed ? 0.7 : 1 },
+        focusRing(t, focused),
+      ]}
+    >
+      {icon && <Icon name={icon} size={18} color={t.primary} />}
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, fontFamily: FONTS.regular, color: t.muted }}>
+        <Text style={{ fontFamily: FONTS.bold, color: t.primary }}>{title}</Text>
+        {children ? ` ${children}` : null}
+      </Text>
+      <Icon name="chevron-forward" size={18} color={t.primary} />
+    </Pressable>
+  );
+}
+
 export const SAVE_ERROR = "Couldn't save. Check your connection and try again.";
 
 // Error message box, announced as soon as it shows
@@ -462,13 +485,15 @@ export function Disclaimer() {
       {isDemo ? (
         <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: t.muted, fontFamily: FONTS.regular }}>
           <Text style={{ fontFamily: FONTS.bold }}>Demo account. </Text>
-          This is sample data, and nothing you change here is saved.
+          This is sample data, and nothing you change here is saved. BalanceMe isn't a replacement for professional help. If you need
+          support, tap Need to talk?
         </Text>
       ) : (
         <Text style={{ flex: 1, fontSize: 13, lineHeight: 18, color: t.muted, fontFamily: FONTS.regular }}>
           <Text style={{ fontFamily: FONTS.bold }}>Student prototype. </Text>
           Everything you log is saved to your account. BalanceMe can't read your
-          phone's real screen time yet, so you add it yourself.
+          phone's real screen time yet, so you add it yourself. BalanceMe isn't a replacement for professional help. If you need
+          support, tap Need to talk?
         </Text>
       )}
     </View>
@@ -710,14 +735,38 @@ export function Toast({ message, onDone, tone }) {
   );
 }
 
-export function Avatar({ size = 34, onPress }) {
+// `progress` (0 to 1) turns the thin pop ring into an arc for XP toward the next level
+export function Avatar({ size = 34, onPress, progress, label = 'Open profile' }) {
   const t = useTheme();
   const { user } = useApp();
   const initial = (user?.name || '?').trim().charAt(0).toUpperCase();
   const ring = Math.max(2, Math.round(size / 26));
-  // Thin pop-color ring around the avatar
+  const outer = size + ring * 4;
+  const r = (outer - ring) / 2;
+  const len = 2 * Math.PI * r;
+  const arc = progress !== undefined && progress !== null && (
+    <Svg width={outer} height={outer} style={{ position: 'absolute', left: -ring, top: -ring }}>
+      <Circle cx={outer / 2} cy={outer / 2} r={r} stroke={t.line} strokeWidth={ring} fill="none" />
+      {progress > 0.01 && (
+        <Circle
+          cx={outer / 2}
+          cy={outer / 2}
+          r={r}
+          stroke={t.pop}
+          strokeWidth={ring}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${len} ${len}`}
+          strokeDashoffset={len * (1 - Math.min(1, progress))}
+          transform={`rotate(-90 ${outer / 2} ${outer / 2})`}
+        />
+      )}
+    </Svg>
+  );
+  // Thin pop-color ring around the avatar (or the XP arc)
   const body = (
-    <View style={{ padding: ring, borderRadius: size, borderWidth: ring, borderColor: t.pop }}>
+    <View style={{ padding: ring, borderRadius: size, borderWidth: ring, borderColor: arc ? 'transparent' : t.pop }}>
+      {arc}
       <View
         style={{
           width: size,
@@ -737,7 +786,7 @@ export function Avatar({ size = 34, onPress }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Open profile"
+      accessibilityLabel={label}
       hitSlop={8}
       // at least 44px to tap, even on the web where hitSlop does nothing
       style={({ focused }) => [{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: size }, focusRing(t, focused)]}
@@ -778,8 +827,9 @@ export function Wordmark({ size = 22 }) {
   );
 }
 
-// Header: the brand on the main screens, or a back button and title on inner screens
-export function Header({ title, left, onProfile }) {
+// Header: the brand on the main screens, or a back button and title on inner screens.
+// On the main screens it also has the "Take a minute" heart and the avatar with its XP ring.
+export function Header({ title, left, onProfile, onMinute, xp }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   return (
@@ -806,7 +856,8 @@ export function Header({ title, left, onProfile }) {
       )}
       {/* On a phone's browser there is no frame around the app, so offer the way back here */}
       {onProfile && Platform.OS === 'web' && width <= 500 && <HeaderButton icon="globe-outline" label="Back to the website" onPress={goToWebsite} />}
-      {onProfile && <Avatar onPress={onProfile} />}
+      {onMinute && <HeaderButton icon="heart-outline" label="Take a minute" onPress={onMinute} />}
+      {onProfile && <Avatar onPress={onProfile} progress={xp?.progress} label={xp?.label} />}
     </View>
   );
 }

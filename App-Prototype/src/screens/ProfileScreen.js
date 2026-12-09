@@ -4,7 +4,9 @@ import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
 import { FONTS, POP_COLORS } from '../themes';
-import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, Divider, ErrorNote, focusRing, goToWebsite, Header, HeaderButton, Icon, Row, Screen, Segmented, T, ToggleRow } from '../ui';
+import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, Divider, ErrorNote, focusRing, goToWebsite, Header, HeaderButton, Icon, LinkRow, Row, Screen, Segmented, T, ToggleRow } from '../ui';
+import { useProgress } from '../progress';
+import { useWellbeing } from '../wellbeing';
 import { FOCUS_AREAS, fmt } from '../mockData';
 
 const LIMITS = [120, 180, 210, 240, 300];
@@ -58,6 +60,8 @@ export default function ProfileScreen({ onClose }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { user, settings, updateSettings, signOut } = useApp();
+  const progress = useProgress();
+  const { openSupport } = useWellbeing();
   const [error, setError] = useState(false);
 
   // Changes show right away; if the save fails they go back and the error shows
@@ -79,6 +83,11 @@ export default function ProfileScreen({ onClose }) {
           <Avatar size={72} />
           <T variant="title">{user?.name}</T>
           <T variant="muted">{user?.email}</T>
+          {progress && (
+            <T variant="muted">
+              Level {progress.level} · {progress.levelName}
+            </T>
+          )}
         </View>
 
         {error && <ErrorNote />}
@@ -110,11 +119,21 @@ export default function ProfileScreen({ onClose }) {
           <T variant="h2" accessibilityRole="header">Settings</T>
           <ToggleRow title="Weekly summary" subtitle="A recap every Sunday" value={settings.weeklySummary} onValueChange={(v) => save({ weeklySummary: v })} />
           <Divider />
+          <ToggleRow
+            title="Show XP and levels"
+            subtitle="Turn it off for a calmer app. Your progress still saves."
+            value={settings.showXp !== false}
+            onValueChange={(v) => save({ showXp: v })}
+          />
+          <Divider />
           <ToggleRow title="Show my name in study rooms" subtitle="Turn off to show up as Someone" value={settings.showNameInRooms} onValueChange={(v) => save({ showNameInRooms: v })} />
           <Divider />
           <ToggleRow title="Reduce motion" subtitle="Fewer animations" value={settings.reduceMotion} onValueChange={(v) => save({ reduceMotion: v })} />
         </Card>
 
+        <LinkRow icon="call-outline" title="Need to talk?" onPress={openSupport}>
+          Free, private support, 24/7.
+        </LinkRow>
         <Disclaimer />
         <Button title="Sign out" variant="secondary" icon="log-out-outline" onPress={signOut} />
         <Button title="Back to the website" variant="ghost" icon="globe-outline" onPress={goToWebsite} />
