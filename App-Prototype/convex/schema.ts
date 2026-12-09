@@ -110,6 +110,52 @@ export default defineSchema({
     source: v.union(v.literal("swap"), v.literal("nudge")),
   }).index("by_user_date", ["userId", "date"]),
 
+  // Each account's friend code. It's the only way to find someone.
+  friendCodes: defineTable({
+    userId: v.id("users"),
+    code: v.string(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_code", ["code"]),
+
+  // Friend requests waiting for an answer. hidden is true when the receiver had blocked the
+  // sender: the receiver never sees it, and the sender isn't told.
+  friendRequests: defineTable({
+    fromId: v.id("users"),
+    toId: v.id("users"),
+    createdAt: v.number(),
+    hidden: v.boolean(),
+  })
+    .index("by_to", ["toId"])
+    .index("by_from", ["fromId"])
+    .index("by_pair", ["fromId", "toId"]),
+
+  // Two rows per friendship, one for each person
+  friends: defineTable({
+    userId: v.id("users"),
+    friendId: v.id("users"),
+    since: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_pair", ["userId", "friendId"]),
+
+  // userId blocked blockedId
+  blocks: defineTable({
+    userId: v.id("users"),
+    blockedId: v.id("users"),
+    at: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_pair", ["userId", "blockedId"]),
+
+  // Codes tried and requests sent per day, so nobody can guess codes
+  codeTries: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    count: v.number(),
+    sent: v.number(),
+  }).index("by_user_date", ["userId", "date"]),
+
   // Study rooms. Only the host's friends can see or join one, and it ends when everyone has left.
   rooms: defineTable({
     hostId: v.id("users"),
