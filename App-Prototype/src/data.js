@@ -1,7 +1,8 @@
 // Reading and saving the user's logs. Signed-in accounts use Convex; the demo uses its sample data.
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
-import { BUILT_IN_SWAPS, isOverPlan, OFFLINE_GOAL_MINUTES, stonesFor, STONE_UNLOCKS } from '../convex/options';
+import { BUILT_IN_SWAPS, isOverPlan, OFFLINE_GOAL_MINUTES, ROOM_KEYS, stonesFor, STONE_UNLOCKS } from '../convex/options';
+import { SAMPLE_ROOMS } from './mockData';
 import { online, useApp } from './state';
 
 const byDate = (rows) => Object.fromEntries(rows.map((r) => [r.date, r]));
@@ -332,4 +333,54 @@ export function useRecordNudge() {
     }
     await online(() => recordRemote(clean(row)));
   };
+}
+
+// ---- Weekly recap ----
+
+const EMPTY_RECAP = { logs: [], moods: [], focusMinutes: 0, wins: 0, checkins: 0 };
+
+// One week of logs, moods and totals for the recap. undefined while loading.
+export function useRecapWeek(from, to) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.recap.week, live ? { from, to } : 'skip');
+  if (isDemo) {
+    return {
+      logs: inRange(Object.values(demo.screenLogs), from, to).map(({ date, minutes }) => ({ date, minutes })),
+      moods: inRange(Object.values(demo.moods), from, to).map(({ date, mood }) => ({ date, mood })),
+      focusMinutes: inRange(demo.focusSessions, from, to).reduce((sum, s) => sum + s.actualMinutes, 0),
+      wins: inRange(demo.offlineWins, from, to).length,
+      checkins: inRange(demo.goalCheckins, from, to).length,
+    };
+  }
+  if (!live) return EMPTY_RECAP;
+  return remote === undefined ? undefined : remote || EMPTY_RECAP;
+}
+
+// ---- Study rooms ----
+
+// The first letter of everyone in each room: { homework: [{ letter, lastSeen, me }], ... }.
+// The demo uses sample people. undefined while loading.
+export function useRoomOverview(myRoom) {
+  const { live, isDemo } = useApp();
+  const remote = useQuery(api.rooms.overview, live ? {} : 'skip');
+  if (isDemo || !live) {
+    return Object.fromEntries(
+      ROOM_KEYS.map((key) => {
+        const people = SAMPLE_ROOMS[key].map((name) => ({ letter: name.charAt(0), lastSeen: Infinity, me: false }));
+        if (myRoom === key) people.push({ letter: 'Y', lastSeen: Infinity, me: true });
+        return [key, people];
+      }),
+    );
+  }
+  return remote === undefined ? undefined : remote || {};
+}
+
+// Everyone in one room, as [{ name, lastSeen, me }]. undefined while loading.
+export function useRoomMembers(roomKey) {
+  const { live, isDemo } = useApp();
+  const remote = useQuery(api.rooms.members, live && roomKey ? { roomKey } : 'skip');
+  if (isDemo || !live) {
+    return [...(SAMPLE_ROOMS[roomKey] || []).map((name) => ({ name, lastSeen: Infinity, me: false })), { name: 'You', lastSeen: Infinity, me: true }];
+  }
+  return remote === undefined ? undefined : remote || [];
 }

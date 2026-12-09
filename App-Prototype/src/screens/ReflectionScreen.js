@@ -1,10 +1,11 @@
-// Reflection & Insights: a daily mood check-in and the last 7 days of moods
+// Reflection & Insights: a daily mood check-in, the last 7 days of moods and the weekly recap
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { MAX_NOTE } from '../../convex/options';
 import { SLOW_SAVE, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, ErrorText, Field, Loading, MoodPicker, Row, Screen, ScreenIntro, T, TextButton } from '../ui';
+import { Button, Card, ErrorText, Field, Loading, MoodPicker, Row, Screen, ScreenIntro, T, TextButton, TipLine } from '../ui';
+import { RecapCard } from '../recap';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { useMoods, useSaveMood } from '../data';
 import { MOOD_REPLIES, MOODS } from '../mockData';
@@ -145,8 +146,10 @@ export default function ReflectionScreen({ tab }) {
         <>
           <CheckInCard today={today} saved={moods[today]} />
           <MoodStrip days={days} moods={moods} today={today} />
+          <RecapCard today={today} />
         </>
       )}
+      <TipLine id={tab.key}>{tab.tip}</TipLine>
     </Screen>
   );
 }
