@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, MutationCtx, query } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
-import { checkDate, getSettingsRow, requireUser, totalCheckins, updateStack } from "./lib";
+import { award, checkDate, requireUser } from "./lib";
 import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from "./options";
 
 const kind = v.union(v.literal("screen"), v.literal("offline"), v.literal("focus"), v.literal("bedtime"), v.literal("custom"));
@@ -59,18 +59,6 @@ export const list = query({
   },
 });
 
-// Total check-ins and the highest stone reached
-export const stack = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null) return null;
-    const total = await totalCheckins(ctx, userId);
-    const row = await getSettingsRow(ctx, userId);
-    return { total, bestStone: row?.bestStone ?? 0 };
-  },
-});
-
 export const add = mutation({
   args: { title: v.string(), why: v.optional(v.string()), kind, daysPerWeek: v.number() },
   handler: async (ctx, args) => {
@@ -95,7 +83,7 @@ export const update = mutation({
   },
 });
 
-// Removes a goal from the list. Its check-ins stay, so the stack doesn't shrink.
+// Removes a goal from the list. Its check-ins and the XP they earned stay.
 export const remove = mutation({
   args: { goalId: v.id("goals") },
   handler: async (ctx, { goalId }) => {
@@ -104,7 +92,8 @@ export const remove = mutation({
   },
 });
 
-// Checks a goal off for a day, or un-checks it if it was already done
+// Checks a goal off for a day, or un-checks it if it was already done.
+// Checking earns XP once per goal per day; un-checking doesn't take it back.
 export const toggle = mutation({
   args: { goalId: v.id("goals"), date: v.string() },
   handler: async (ctx, { goalId, date }) => {
@@ -116,9 +105,9 @@ export const toggle = mutation({
       .unique();
     if (existing) {
       await ctx.db.delete(existing._id);
-      return { done: false, total: await totalCheckins(ctx, userId), newStone: null };
+      return { done: false, reward: null };
     }
     await ctx.db.insert("goalCheckins", { userId, goalId, date });
-    return { done: true, ...(await updateStack(ctx, userId)) };
+    return { done: true, reward: await award(ctx, userId, { source: "goal", refKey: `goal:${goalId}:${date}`, date }) };
   },
 });

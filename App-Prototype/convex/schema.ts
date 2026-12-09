@@ -23,8 +23,11 @@ export default defineSchema({
     bedtime: v.string(),
     favoriteSwaps: v.array(v.string()),
     recapStyle: v.string(),
-    // Highest stone reached on the goal stack (optional so rows saved before goals still load)
+    // Highest stone reached on the old goal stack. No longer written: XP levels took over, and
+    // progress.setup reads it once so nobody drops below the stones they had.
     bestStone: v.optional(v.number()),
+    // Show XP numbers, the avatar ring and level-up sheets (optional so older rows still load)
+    showXp: v.optional(v.boolean()),
     // No longer used (the tip lines were removed). Kept so rows saved before still load.
     dismissedTips: v.optional(v.array(v.string())),
   }).index("by_user", ["userId"]),
@@ -46,6 +49,8 @@ export default defineSchema({
     date: v.string(),
     mood: v.number(),
     note: v.optional(v.string()),
+    // Up to 2 from FEELINGS in options.ts. Private, like the note.
+    feelings: v.optional(v.array(v.string())),
     at: v.number(),
   }).index("by_user_date", ["userId", "date"]),
 
@@ -110,6 +115,51 @@ export default defineSchema({
   })
     .index("by_room", ["roomKey"])
     .index("by_user", ["userId"]),
+
+  // XP and level, one row per user. counts keeps running totals of each kind of action.
+  progress: defineTable({
+    userId: v.id("users"),
+    xp: v.number(),
+    level: v.number(),
+    longestStreak: v.number(),
+    counts: v.record(v.string(), v.number()),
+    lastWelcome: v.optional(v.string()),
+    setupDone: v.boolean(),
+  }).index("by_user", ["userId"]),
+
+  // Every time XP was given. xp is 0 when a limit was reached, so the day still counts.
+  // refKey stops the same thing from counting twice (for example mood:2026-12-08).
+  xpEvents: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    at: v.number(),
+    source: v.union(
+      v.literal("mood"),
+      v.literal("log"),
+      v.literal("plan"),
+      v.literal("goal"),
+      v.literal("focus"),
+      v.literal("win"),
+      v.literal("nudge"),
+      v.literal("reset"),
+      v.literal("weekly"),
+      v.literal("dayBonus"),
+      v.literal("carryOver"),
+    ),
+    refKey: v.string(),
+    xp: v.number(),
+  })
+    .index("by_user_date", ["userId", "date"])
+    .index("by_user_ref", ["userId", "refKey"]),
+
+  // Finished "Take a minute" resets. The kind words someone types are never sent or saved.
+  resets: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    at: v.number(),
+    kind: v.union(v.literal("breathe"), v.literal("ground"), v.literal("stretch"), v.literal("kind")),
+    after: v.optional(v.union(v.literal("better"), v.literal("same"), v.literal("worse"))),
+  }).index("by_user_date", ["userId", "date"]),
 
   // Scroll check-ins and how the user answered them
   nudgeEvents: defineTable({

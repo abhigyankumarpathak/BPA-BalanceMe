@@ -1,14 +1,14 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./_generated/server";
-import { requireUser } from "./lib";
+import { getProgressRow, requireUser } from "./lib";
 import {
   BEDTIMES,
   DEFAULT_SETTINGS,
   FOCUS_AREAS,
   NUDGE_MINUTES,
   POP_COLOR_VALUES,
-  RECAP_STYLE_STONE,
+  RECAP_STYLE_LEVEL,
   RECAP_STYLES,
 } from "./options";
 
@@ -43,6 +43,7 @@ const fields = {
   bedtime: v.optional(v.string()),
   favoriteSwaps: v.optional(v.array(v.string())),
   recapStyle: v.optional(v.string()),
+  showXp: v.optional(v.boolean()),
 };
 
 // Saves only the fields that are passed in
@@ -70,9 +71,9 @@ export const update = mutation({
       .query("settings")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
-    // A recap card style has to be earned on the goal stack first
-    if (patch.recapStyle !== undefined && (row?.bestStone ?? 0) < RECAP_STYLE_STONE[patch.recapStyle])
-      bad("That card style isn't unlocked yet");
+    // A recap card style opens at a level
+    if (patch.recapStyle !== undefined && ((await getProgressRow(ctx, userId))?.level ?? 1) < RECAP_STYLE_LEVEL[patch.recapStyle])
+      bad("Not earned yet");
     if (row === null) await ctx.db.insert("settings", { ...DEFAULT_SETTINGS, ...changes, userId });
     else await ctx.db.patch(row._id, changes);
   },

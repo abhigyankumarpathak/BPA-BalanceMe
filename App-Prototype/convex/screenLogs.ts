@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./_generated/server";
-import { autoCheck, checkDate, getSettingsRow, requireUser } from "./lib";
+import { autoCheck, award, checkDate, getSettingsRow, mergeRewards, requireUser } from "./lib";
 import { DEFAULT_SETTINGS, isOverPlan, MAX_LOG_MINUTES, TRIGGERS } from "./options";
 
 const busiestTime = v.optional(
@@ -9,7 +9,7 @@ const busiestTime = v.optional(
 );
 
 // Saves a day's screen time, replacing that day's log if there already is one.
-// Returns the goal stack total and new stone, if the log checked off a goal.
+// Returns the XP it earned: the first log of a day, being near plan, and any goal it checked off.
 export const upsert = mutation({
   args: { date: v.string(), minutes: v.number(), busiestTime, triggers: v.array(v.string()) },
   handler: async (ctx, { date, minutes, busiestTime, triggers }) => {
@@ -29,7 +29,11 @@ export const upsert = mutation({
 
     // A day at or under plan checks off "Stay under my screen time plan" goals
     const plan = (await getSettingsRow(ctx, userId))?.dailyGoalMinutes ?? DEFAULT_SETTINGS.dailyGoalMinutes;
-    return autoCheck(ctx, userId, "screen", date, !isOverPlan(minutes, plan));
+    const near = !isOverPlan(minutes, plan);
+    let reward = await award(ctx, userId, { source: "log", refKey: `log:${date}`, date });
+    if (near) reward = mergeRewards(reward, await award(ctx, userId, { source: "plan", refKey: `plan:${date}`, date }));
+    reward = mergeRewards(reward, await autoCheck(ctx, userId, "screen", date, near));
+    return { reward };
   },
 });
 

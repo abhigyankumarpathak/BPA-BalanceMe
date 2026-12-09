@@ -7,8 +7,8 @@ export const FOCUS_AREAS = ["Social media", "Sleep", "Focus for school", "Mood",
 export const NUDGE_MINUTES = [15, 20, 30, 45];
 export const BEDTIMES = ["21:00", "22:00", "23:00", "00:00"];
 export const RECAP_STYLES = ["stones", "waves", "sunrise", "dots"];
-// The stone each recap card style needs (stones 2, 4 and 6 unlock the extra styles)
-export const RECAP_STYLE_STONE: Record<string, number> = { stones: 0, waves: 2, sunrise: 4, dots: 6 };
+// The level each recap card style opens at
+export const RECAP_STYLE_LEVEL: Record<string, number> = { stones: 1, waves: 2, sunrise: 4, dots: 6 };
 
 // Used until someone changes a setting (and for the demo account)
 export const DEFAULT_SETTINGS = {
@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS = {
   bedtime: "22:00",
   favoriteSwaps: [] as string[],
   recapStyle: "stones",
-  bestStone: 0,
+  showXp: true,
 };
 
 // Screen time logs
@@ -42,6 +42,13 @@ export const TRIGGERS = [
 
 // Mood check-ins
 export const MAX_NOTE = 200;
+// What's going on, picked with a check-in (up to 2). Private, like notes.
+export const FEELINGS = ["Stressed", "Anxious", "Tired", "Lonely", "Bored", "Overwhelmed", "Calm", "Proud"];
+export const MAX_FEELINGS = 2;
+
+// "Take a minute" resets
+export const RESET_KINDS = ["breathe", "ground", "stretch", "kind"] as const;
+export const RESET_AFTER = ["better", "same", "worse"] as const;
 
 // Within 5 minutes of the plan counts as on plan
 export const isOverPlan = (minutes: number, plan: number) => minutes - plan > 5;
@@ -51,11 +58,81 @@ export const GOAL_KINDS = ["screen", "offline", "focus", "bedtime", "custom"] as
 export const MAX_GOALS = 5;
 export const MAX_GOAL_TITLE = 40;
 export const MAX_GOAL_WHY = 80;
-// A new stone at each of these total check-ins. Stones never go away once reached.
-export const MILESTONES = [3, 7, 14, 21, 30, 45, 60];
-export const stonesFor = (total: number) => MILESTONES.filter((m) => total >= m).length;
-// Stones 2, 4 and 6 unlock a new recap card style
-export const STONE_UNLOCKS: Record<number, string> = { 2: "Waves", 4: "Sunrise", 6: "Dots" };
+
+// ---- XP and levels ----
+// XP only comes from healthy actions, has a limit for every kind of action, and is never taken away.
+// Nothing here depends on using your phone more.
+export const XP_SOURCES = ["mood", "log", "plan", "goal", "focus", "win", "nudge", "reset", "weekly", "dayBonus", "carryOver"] as const;
+export type XpSource = (typeof XP_SOURCES)[number];
+// XP for each action and how many times a day it counts
+export const XP_RULES: Record<string, { xp: number; perDay: number }> = {
+  mood: { xp: 10, perDay: 1 },
+  log: { xp: 10, perDay: 1 },
+  // near your plan: under it, or no more than 5 minutes over
+  plan: { xp: 5, perDay: 1 },
+  goal: { xp: 10, perDay: 3 },
+  // a session ended early after 10 minutes or more gets FOCUS_EARLY_XP, and counts toward the same 3
+  focus: { xp: 15, perDay: 3 },
+  win: { xp: 5, perDay: 4 },
+  nudge: { xp: 5, perDay: 2 },
+  reset: { xp: 10, perDay: 2 },
+  weekly: { xp: 20, perDay: 1 },
+  dayBonus: { xp: 15, perDay: 1 },
+};
+export const FOCUS_EARLY_XP = 5;
+export const FOCUS_EARLY_MINUTES = 10;
+// Anything past this in a day still saves and still counts for the day, it just gives 0 XP
+export const DAILY_XP_CAP = 120;
+
+// How much XP an action earns, given what was already earned that day ({ source, xp } rows).
+// The carry-over from before XP existed never counts toward a day's limits.
+export function xpFor(source: string, today: { source: string; xp: number }[], amount = XP_RULES[source].xp) {
+  const rule = XP_RULES[source];
+  if (today.filter((e) => e.source === source).length >= rule.perDay) return 0;
+  const earned = today.filter((e) => e.source !== "carryOver").reduce((sum, e) => sum + e.xp, 0);
+  return Math.max(0, Math.min(amount, DAILY_XP_CAP - earned));
+}
+
+// One stone per level up to 7, then the sun rises over the stack. Levels are never lost.
+export const LEVELS = [
+  { name: "Pebble", xp: 0 },
+  { name: "Skipping Stone", xp: 100 },
+  { name: "River Stone", xp: 250 },
+  { name: "Steady Stone", xp: 450 },
+  { name: "Balancer", xp: 700 },
+  { name: "Stacker", xp: 1000 },
+  { name: "Cairn", xp: 1400 },
+  { name: "Trail Marker", xp: 1900 },
+  { name: "Ridge", xp: 2500 },
+  { name: "Sunrise", xp: 3200 },
+];
+// After level 10, every level is another 800 XP (Sunrise 2, Sunrise 3, ...)
+export const XP_PER_LEVEL_AFTER_10 = 800;
+
+export function levelFor(xp: number) {
+  const top = LEVELS[LEVELS.length - 1].xp;
+  if (xp >= top) return LEVELS.length + Math.floor((xp - top) / XP_PER_LEVEL_AFTER_10);
+  let level = 1;
+  LEVELS.forEach((l, i) => xp >= l.xp && (level = i + 1));
+  return level;
+}
+// Total XP where a level starts
+export const levelStart = (level: number) =>
+  level <= LEVELS.length ? LEVELS[Math.max(1, level) - 1].xp : LEVELS[LEVELS.length - 1].xp + (level - LEVELS.length) * XP_PER_LEVEL_AFTER_10;
+export const levelName = (level: number) => (level <= LEVELS.length ? LEVELS[Math.max(1, level) - 1].name : `Sunrise ${level - LEVELS.length + 1}`);
+
+// Everything the app shows about a total: level, name, where it started and what's next
+export function levelInfo(xp: number) {
+  const level = levelFor(xp);
+  return { xp, level, levelName: levelName(level), levelXp: levelStart(level), nextXp: levelStart(level + 1), nextName: levelName(level + 1) };
+}
+
+// What a new level brings, shown in the level-up sheet
+export const LEVEL_REWARDS: Record<number, string> = {
+  2: "Waves recap card",
+  4: "Sunrise recap card",
+  6: "Dots recap card",
+};
 
 // Focus sessions
 export const FOCUS_LENGTHS = [15, 25, 45];
