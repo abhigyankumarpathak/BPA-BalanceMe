@@ -16,13 +16,25 @@ import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
 import BottomTabs from './src/navs/BottomTabs';
 import { FocusProvider } from './src/focus';
-import { LevelUpHost, ProgressProvider } from './src/progress';
+import { LevelUpHost, ProgressProvider, useProgressScreen } from './src/progress';
+import ProgressScreen from './src/screens/ProgressScreen';
 import { WellbeingProvider, WellbeingScreens } from './src/wellbeing';
 import { NudgeProvider } from './src/nudges';
 
 const isWeb = Platform.OS === 'web';
 // On the web, ?demo=1 skips the login screens
 const skipLogin = isWeb && !!new URLSearchParams(window.location.search).get('demo');
+
+// Your progress (badges and rewards) opens over everything, like Profile
+function ProgressScreenHost() {
+  const { open, hide } = useProgressScreen();
+  if (!open) return null;
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <ProgressScreen onClose={hide} />
+    </View>
+  );
+}
 
 function MainApp() {
   const [profile, setProfile] = useState(false);
@@ -43,6 +55,7 @@ function MainApp() {
                   <ProfileScreen onClose={() => setProfile(false)} />
                 </View>
               )}
+              <ProgressScreenHost />
             </NudgeProvider>
           </FocusProvider>
           <WellbeingScreens />

@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS = {
   bedtime: "22:00",
   favoriteSwaps: [] as string[],
   recapStyle: "stones",
+  stoneStyle: "classic",
+  roomBackdrop: "plain",
   showXp: true,
 };
 
@@ -170,9 +172,87 @@ export function levelInfo(xp: number) {
 // What a new level brings, shown in the level-up sheet
 export const LEVEL_REWARDS: Record<number, string> = {
   2: "Waves recap card",
+  3: "Speckled stones",
   4: "Sunrise recap card",
+  5: "Rain room backdrop",
   6: "Dots recap card",
+  7: "Pop stones",
+  8: "Hills room backdrop",
+  9: "Night stones",
+  10: "Night sky room backdrop, and the sun on your stack",
 };
+
+// ---- Rewards and badges ----
+// Rewards are only looks: nothing in the app is ever held back behind a level.
+export const STONE_STYLES = [
+  { key: "classic", name: "Classic", level: 1 },
+  { key: "speckled", name: "Speckled", level: 3 },
+  { key: "pop", name: "Pop", level: 7 },
+  { key: "night", name: "Night", level: 9 },
+];
+export const ROOM_BACKDROPS = [
+  { key: "plain", name: "Plain", level: 1 },
+  { key: "rain", name: "Rain", level: 5 },
+  { key: "hills", name: "Hills", level: 8 },
+  { key: "night", name: "Night sky", level: 10 },
+];
+export const styleLevel = (list: { key: string; level: number }[], key?: string) => list.find((x) => x.key === key)?.level ?? 1;
+
+export const BADGES = [
+  { key: "firstMood", name: "First check-in", how: "Do your first mood check-in", icon: "happy-outline" },
+  { key: "firstLog", name: "Real number", how: "Log your screen time for the first time", icon: "time-outline" },
+  { key: "firstFocus", name: "Locked in", how: "Finish your first focus session", icon: "timer-outline" },
+  { key: "firstWin", name: "Touched grass", how: "Log your first offline win", icon: "leaf-outline" },
+  { key: "firstReset", name: "Deep breath", how: 'Finish your first "Take a minute"', icon: "heart-outline" },
+  { key: "firstFriend", name: "Plus one", how: "Add your first friend", icon: "person-add-outline" },
+  { key: "streak3", name: "Warming up", how: "Reach a 3-day streak", icon: "sunny-outline" },
+  { key: "streak7", name: "Full week", how: "Reach a 7-day streak", icon: "calendar-outline" },
+  { key: "streak30", name: "Steady", how: "Reach a 30-day streak", icon: "ribbon-outline" },
+  { key: "comeback", name: "Came back", how: "Come back after a few days away. That counts.", icon: "refresh-outline" },
+  { key: "honestWeek", name: "Honest week", how: "Log your screen time all 7 days of a week", icon: "checkmark-done-outline" },
+  { key: "planWeek", name: "On plan", how: "Stay near your plan 5 days in one week", icon: "flag-outline" },
+  { key: "focus10", name: "Ten sessions", how: "Finish 10 focus sessions", icon: "hourglass-outline" },
+  { key: "wins25", name: "Offline regular", how: "Log 25 offline wins", icon: "walk-outline" },
+  { key: "moods30", name: "In tune", how: "Do 30 mood check-ins", icon: "musical-notes-outline" },
+  { key: "resets10", name: "Calm keeper", how: "Finish 10 resets", icon: "water-outline" },
+  { key: "firstCheer", name: "Hype friend", how: "Send your first cheer", icon: "megaphone-outline" },
+  { key: "studyBuddy", name: "Study buddy", how: "Finish a focus block in a room with a friend", icon: "people-outline" },
+];
+export const badgeName = (key: string) => BADGES.find((b) => b.key === key)?.name ?? key;
+
+// Which badges these numbers have earned. counts are the running totals in progress.counts,
+// logDays and planDays are this week's days with a log, and days near the plan.
+export function badgesFor({ counts, streak, logDays, planDays }: { counts: Record<string, number>; streak: number; logDays: number; planDays: number }) {
+  const c = (k: string) => counts[k] ?? 0;
+  const rules: Record<string, boolean> = {
+    firstMood: c("mood") >= 1,
+    firstLog: c("log") >= 1,
+    firstFocus: c("focus") >= 1,
+    firstWin: c("win") >= 1,
+    firstReset: c("reset") >= 1,
+    firstFriend: c("friends") >= 1,
+    streak3: streak >= 3,
+    streak7: streak >= 7,
+    streak30: streak >= 30,
+    comeback: c("welcomes") >= 1,
+    honestWeek: logDays >= 7,
+    planWeek: planDays >= 5,
+    focus10: c("focus") >= 10,
+    wins25: c("win") >= 25,
+    moods30: c("mood") >= 30,
+    resets10: c("reset") >= 10,
+    firstCheer: c("cheers") >= 1,
+    studyBuddy: c("buddyBlocks") >= 1,
+  };
+  return BADGES.filter((b) => rules[b.key]).map((b) => b.key);
+}
+
+// This week's (Monday to today) days with a log, and days near the plan, from { source, date } rows
+export function weekDays(events: { source: string; date: string }[], today: string) {
+  const monday = shiftDate(today, -((new Date(today + "T00:00:00Z").getUTCDay() + 6) % 7));
+  const days = (src: string) => new Set(events.filter((e) => e.source === src && e.date >= monday && e.date <= today).map((e) => e.date)).size;
+  return { logDays: days("log"), planDays: days("plan"), monday };
+}
 
 // Focus sessions
 export const FOCUS_LENGTHS = [15, 25, 45];

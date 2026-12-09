@@ -28,6 +28,7 @@ export function useProgress() {
       three: todayThree(todays.map((e) => e.source)),
       streak,
       restLeft,
+      longestStreak: streak,
       welcomeBack: false,
     };
   }
@@ -35,6 +36,15 @@ export function useProgress() {
   if (!live) return empty;
   if (remote === undefined || remote?.needsSetup) return undefined;
   return remote || empty;
+}
+
+// Earned badges, newest first: [{ key, earnedAt }]. undefined while loading.
+export function useBadges() {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.progress.badges, live ? {} : 'skip');
+  if (isDemo) return [...demo.progress.badges].sort((a, b) => b.earnedAt - a.earnedAt);
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
 }
 
 // "Show XP and levels" in Profile. Off hides XP numbers, the avatar ring and level-up sheets.
@@ -49,7 +59,13 @@ export const levelProgress = (p) => (p ? Math.max(0, Math.min(1, (p.xp - p.level
 // "+15 XP", or null when nothing was earned or XP is turned off
 export const rewardMessage = (reward, showXp = true) => (showXp && reward?.xp > 0 ? `+${reward.xp} XP` : null);
 
-const RewardContext = createContext({ celebrate: () => {}, showsLevelUp: () => false, levelUp: null, close: () => {} });
+const RewardContext = createContext({ celebrate: () => {}, showsLevelUp: () => false, levelUp: null, close: () => {}, screen: false, openScreen: () => {}, closeScreen: () => {} });
+
+// Opens and closes the Progress screen (badges and rewards)
+export const useProgressScreen = () => {
+  const { screen, openScreen, closeScreen } = useContext(RewardContext);
+  return { open: screen, show: openScreen, hide: closeScreen };
+};
 
 // Called by the save hooks after every action with what it earned
 export const useCelebrate = () => useContext(RewardContext).celebrate;
@@ -63,6 +79,8 @@ export function useRewardText() {
     if (showsLevelUp(reward)) return null;
     // Finishing Today's three gets its own message (with the day bonus in the XP line)
     if (reward?.balanced) text = 'Day balanced. Nice work today.';
+    // New badges come first: "New badge: Touched grass"
+    if (reward?.badges?.length) text = `New badge${reward.badges.length > 1 ? 's' : ''}: ${reward.badges.join(', ')}`;
     const line = rewardMessage(reward, showXp);
     if (!line) return text || null;
     return text ? `${text}\n${line}` : line;
@@ -173,6 +191,7 @@ export function ProgressProvider({ children }) {
   const setup = useMutation(api.progress.setup);
   const started = useRef(false);
   const [levelUp, setLevelUp] = useState(null);
+  const [screen, setScreen] = useState(false);
   const showXpRef = useRef(showXp);
   showXpRef.current = showXp;
 
@@ -191,10 +210,12 @@ export function ProgressProvider({ children }) {
         if (reward?.levelUp && showXpRef.current) setLevelUp(reward);
       },
       close: () => setLevelUp(null),
+      openScreen: () => setScreen(true),
+      closeScreen: () => setScreen(false),
     }),
     [],
   );
-  const value = useMemo(() => ({ ...actions, levelUp }), [actions, levelUp]);
+  const value = useMemo(() => ({ ...actions, levelUp, screen }), [actions, levelUp, screen]);
 
   return <RewardContext.Provider value={value}>{children}</RewardContext.Provider>;
 }

@@ -2,6 +2,8 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { MutationCtx, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import {
+  badgeName,
+  badgesFor,
   DAILY_XP_CAP,
   DEFAULT_SETTINGS,
   isDateKey,
@@ -12,6 +14,7 @@ import {
   shiftDate,
   streakFrom,
   todayThree,
+  weekDays,
   xpFor,
   XpSource,
 } from "./options";
@@ -45,7 +48,8 @@ export async function getProgressRow(ctx: QueryCtx, userId: Id<"users">) {
 
 // What an action earned. levelUp is true when it reached a new level.
 // balanced is true when the action finished Today's three.
-export type Reward = { xp: number; xpTotal: number; level: number; levelName: string; levelUp: boolean; balanced?: boolean };
+// badges are the names of any new badges.
+export type Reward = { xp: number; xpTotal: number; level: number; levelName: string; levelUp: boolean; balanced?: boolean; badges?: string[] };
 
 // Two rewards from the same action (say a log that also checked off a goal) as one
 export function mergeRewards(a: Reward | null, b: Reward | null): Reward | null {
@@ -57,6 +61,7 @@ export function mergeRewards(a: Reward | null, b: Reward | null): Reward | null 
     levelName: b.levelName,
     levelUp: a.levelUp || b.levelUp,
     balanced: a.balanced || b.balanced,
+    badges: [...(a.badges ?? []), ...(b.badges ?? [])],
   };
 }
 
@@ -158,8 +163,29 @@ export async function award(
       const bonus = await award(ctx, userId, { source: "dayBonus", refKey: `day:${date}`, date });
       reward = { ...(mergeRewards(reward, bonus) as Reward), balanced: true };
     }
+    const badges = await checkBadges(ctx, userId, date);
+    if (badges.length) reward = { ...reward, badges };
   }
   return reward;
+}
+
+// Adds any badges the account has just earned and returns their names
+export async function checkBadges(ctx: MutationCtx, userId: Id<"users">, today: string) {
+  const progress = await getProgressRow(ctx, userId);
+  if (!progress) return [];
+  const events = await ctx.db
+    .query("xpEvents")
+    .withIndex("by_user_date", (q) => q.eq("userId", userId).gte("date", shiftDate(today, -70)).lte("date", today))
+    .collect();
+  const active = [...new Set(events.filter((e) => e.source !== "carryOver").map((e) => e.date))];
+  const { streak } = streakFrom(active, today);
+  const earned = badgesFor({ counts: progress.counts, streak, ...weekDays(events, today) });
+  const have = new Set(
+    (await ctx.db.query("badges").withIndex("by_user", (q) => q.eq("userId", userId)).collect()).map((b) => b.key),
+  );
+  const fresh = earned.filter((k) => !have.has(k));
+  for (const key of fresh) await ctx.db.insert("badges", { userId, key, earnedAt: Date.now() });
+  return fresh.map(badgeName);
 }
 
 // Days with anything done in the last 10 weeks (the carry-over from before XP doesn't count)

@@ -9,6 +9,9 @@ import {
   NUDGE_MINUTES,
   POP_COLOR_VALUES,
   RECAP_STYLE_LEVEL,
+  ROOM_BACKDROPS,
+  STONE_STYLES,
+  styleLevel,
   RECAP_STYLES,
 } from "./options";
 
@@ -43,6 +46,8 @@ const fields = {
   bedtime: v.optional(v.string()),
   favoriteSwaps: v.optional(v.array(v.string())),
   recapStyle: v.optional(v.string()),
+  stoneStyle: v.optional(v.string()),
+  roomBackdrop: v.optional(v.string()),
   showXp: v.optional(v.boolean()),
 };
 
@@ -72,7 +77,15 @@ export const update = mutation({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
     // A recap card style opens at a level
-    if (patch.recapStyle !== undefined && ((await getProgressRow(ctx, userId))?.level ?? 1) < RECAP_STYLE_LEVEL[patch.recapStyle])
+    // Recap card styles, stone styles and room backdrops each open at a level
+    if (patch.stoneStyle !== undefined && !STONE_STYLES.some((x) => x.key === patch.stoneStyle)) bad("Unknown stone style");
+    if (patch.roomBackdrop !== undefined && !ROOM_BACKDROPS.some((x) => x.key === patch.roomBackdrop)) bad("Unknown room backdrop");
+    const level = (await getProgressRow(ctx, userId))?.level ?? 1;
+    if (
+      (patch.recapStyle !== undefined && level < RECAP_STYLE_LEVEL[patch.recapStyle]) ||
+      (patch.stoneStyle !== undefined && level < styleLevel(STONE_STYLES, patch.stoneStyle)) ||
+      (patch.roomBackdrop !== undefined && level < styleLevel(ROOM_BACKDROPS, patch.roomBackdrop))
+    )
       bad("Not earned yet");
     if (row === null) await ctx.db.insert("settings", { ...DEFAULT_SETTINGS, ...changes, userId });
     else await ctx.db.patch(row._id, changes);

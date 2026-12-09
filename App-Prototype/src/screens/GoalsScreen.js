@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
 import { useTheme } from '../state';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, TextButton, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
 import { addDays, todayKey, weekStart } from '../dates';
 import { useGoalActions, useGoals } from '../data';
-import { levelProgress, useProgress, useRewardText, useShowXp } from '../progress';
+import { levelProgress, useProgress, useProgressScreen, useRewardText, useShowXp } from '../progress';
 import { LevelStack, MAX_STONES } from '../stack';
 import { useTabs } from '.';
 import { useWellbeing } from '../wellbeing';
@@ -134,6 +134,7 @@ function StackCard({ progress, onStep }) {
       </Row>
       <Divider />
       <TodayThree progress={progress} onStep={onStep} />
+      <TextButton title="Badges and rewards" icon="chevron-forward" onPress={useProgressScreen().show} />
     </Card>
   );
 }

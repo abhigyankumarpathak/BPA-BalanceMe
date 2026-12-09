@@ -141,8 +141,22 @@ export function makeDemoData() {
   // XP: 680, so Jordan is Level 4 (Steady Stone), 20 XP from Balancer. Today's log already earned
   // its XP (and checked off the screen time goal), so two more things today reach level 5.
   // A log on each of the last 13 days makes a 14-day streak with both rest days left.
+  // Running totals and 9 of 18 badges earned over the last few weeks
+  const earned = (key, ago) => ({ key, earnedAt: new Date(`${addDays(today, -ago)}T18:00:00`).getTime() });
   const progress = {
     xp: 680,
+    counts: { mood: 11, log: 14, plan: 9, goal: 20, focus: 7, win: 12, reset: 2, nudge: 3 },
+    badges: [
+      earned('firstLog', 20),
+      earned('firstMood', 20),
+      earned('firstWin', 18),
+      earned('streak3', 17),
+      earned('firstFocus', 15),
+      earned('streak7', 13),
+      earned('planWeek', 9),
+      earned('honestWeek', 2),
+      earned('firstReset', 9),
+    ],
     events: [
       { source: 'carryOver', refKey: 'carryOver', date: addDays(today, -14), xp: 525 },
       ...Array.from({ length: 13 }, (_, i) => ({ source: 'log', refKey: `log:${addDays(today, -(i + 1))}`, date: addDays(today, -(i + 1)), xp: 10 })),

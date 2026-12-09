@@ -23,6 +23,8 @@ export default defineSchema({
     bedtime: v.string(),
     favoriteSwaps: v.array(v.string()),
     recapStyle: v.string(),
+    stoneStyle: v.optional(v.string()),
+    roomBackdrop: v.optional(v.string()),
     // Highest stone reached on the old goal stack. No longer written: XP levels took over, and
     // progress.setup reads it once so nobody drops below the stones they had.
     bestStone: v.optional(v.number()),
@@ -115,6 +117,15 @@ export default defineSchema({
   })
     .index("by_room", ["roomKey"])
     .index("by_user", ["userId"]),
+
+  // Badges someone has earned. Each one is only ever added once.
+  badges: defineTable({
+    userId: v.id("users"),
+    key: v.string(),
+    earnedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_key", ["userId", "key"]),
 
   // XP and level, one row per user. counts keeps running totals of each kind of action.
   progress: defineTable({

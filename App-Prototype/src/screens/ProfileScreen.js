@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
 import { FONTS, POP_COLORS } from '../themes';
 import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, Divider, ErrorNote, focusRing, goToWebsite, Header, HeaderButton, Icon, LinkRow, Row, Screen, Segmented, T, ToggleRow } from '../ui';
-import { useProgress } from '../progress';
+import { useProgress, useProgressScreen } from '../progress';
 import { useWellbeing } from '../wellbeing';
 import { FOCUS_AREAS, fmt } from '../mockData';
 
@@ -131,6 +131,9 @@ export default function ProfileScreen({ onClose }) {
           <ToggleRow title="Reduce motion" subtitle="Fewer animations" value={settings.reduceMotion} onValueChange={(v) => save({ reduceMotion: v })} />
         </Card>
 
+        <LinkRow icon="ribbon-outline" title="Your progress" onPress={useProgressScreen().show}>
+          Badges, rewards and how XP works.
+        </LinkRow>
         <LinkRow icon="call-outline" title="Need to talk?" onPress={openSupport}>
           Free, private support, 24/7.
         </LinkRow>

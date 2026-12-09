@@ -2,6 +2,8 @@
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import {
+  badgeName,
+  badgesFor,
   BUILT_IN_SWAPS,
   FOCUS_EARLY_MINUTES,
   FOCUS_EARLY_XP,
@@ -10,7 +12,9 @@ import {
   levelName,
   OFFLINE_GOAL_MINUTES,
   ROOM_KEYS,
+  streakFrom,
   todayThree,
+  weekDays,
   xpFor,
 } from '../convex/options';
 import { SAMPLE_ROOMS } from './mockData';
@@ -28,7 +32,7 @@ const clean = (row) => Object.fromEntries(Object.entries(row).filter(([, v]) => 
 const merge = (a, b) =>
   !a || !b
     ? a || b
-    : { xp: a.xp + b.xp, xpTotal: b.xpTotal, level: b.level, levelName: b.levelName, levelUp: a.levelUp || b.levelUp, balanced: a.balanced || b.balanced };
+    : { xp: a.xp + b.xp, xpTotal: b.xpTotal, level: b.level, levelName: b.levelName, levelUp: a.levelUp || b.levelUp, balanced: a.balanced || b.balanced, badges: [...(a.badges || []), ...(b.badges || [])] };
 
 // The demo's version of award() in convex/lib.ts: same limits, kept in memory.
 // `list` is [{ source, refKey, date, amount }]. Returns [next demo data, reward].
@@ -42,7 +46,12 @@ function demoAward(d, list) {
     const before = levelFor(progress.xp);
     const level = levelFor(total);
     const sources = progress.events.filter((e) => e.date === date).map((e) => e.source);
-    progress = { ...progress, xp: total, events: [...progress.events, { source, refKey, date, xp }] };
+    progress = {
+      ...progress,
+      xp: total,
+      counts: { ...progress.counts, [source]: (progress.counts[source] || 0) + 1 },
+      events: [...progress.events, { source, refKey, date, xp }],
+    };
     reward = merge(reward, { xp, xpTotal: total, level, levelName: levelName(level), levelUp: level > before });
     // Finishing Today's three gives the day bonus, like award() does
     if (!todayThree(sources).balanced && todayThree([...sources, source]).balanced) {
@@ -53,6 +62,18 @@ function demoAward(d, list) {
       reward = { ...merge(reward, { xp: bonus, xpTotal: withBonus, level: lv, levelName: levelName(lv), levelUp: lv > before }), balanced: true };
     }
   });
+  // New badges, the same way checkBadges() works on the server
+  if (list.length) {
+    const date = list[0].date;
+    const events = progress.events.filter((e) => e.source !== 'carryOver');
+    const { streak } = streakFrom([...new Set(events.map((e) => e.date))], date);
+    const have = new Set(progress.badges.map((b) => b.key));
+    const fresh = badgesFor({ counts: progress.counts, streak, ...weekDays(events, date) }).filter((k) => !have.has(k));
+    if (fresh.length) {
+      progress = { ...progress, badges: [...progress.badges, ...fresh.map((key) => ({ key, earnedAt: Date.now() }))] };
+      if (reward) reward = { ...reward, badges: fresh.map(badgeName) };
+    }
+  }
   return [{ ...d, progress }, reward];
 }
 

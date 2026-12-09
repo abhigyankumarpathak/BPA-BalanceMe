@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./_generated/server";
-import { activeDates, checkDate, getProgressRow, requireUser, setupProgress } from "./lib";
+import { activeDates, checkBadges, checkDate, getProgressRow, requireUser, setupProgress } from "./lib";
 import { daysBetween, levelInfo, streakFrom, todayThree } from "./options";
 
 // XP, level and what's next. needsSetup is true until progress.setup has run for this account.
@@ -57,5 +57,17 @@ export const markWelcomed = mutation({
     const row = await getProgressRow(ctx, userId);
     if (!row || row.lastWelcome === today) return;
     await ctx.db.patch(row._id, { lastWelcome: today, counts: { ...row.counts, welcomes: (row.counts.welcomes ?? 0) + 1 } });
+    return { badges: await checkBadges(ctx, userId, today) };
+  },
+});
+
+// The badges this account has earned: [{ key, earnedAt }], newest first
+export const badges = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    const rows = await ctx.db.query("badges").withIndex("by_user", (q) => q.eq("userId", userId)).collect();
+    return rows.sort((a, b) => b.earnedAt - a.earnedAt).map(({ key, earnedAt }) => ({ key, earnedAt }));
   },
 });

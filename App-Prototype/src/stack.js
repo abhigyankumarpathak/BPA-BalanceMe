@@ -2,8 +2,9 @@
 // (a sliver at level 8, half at 9, the whole sun from 10), so the stack becomes the logo mark.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
-import { useTheme } from './state';
-import { BRAND } from './themes';
+import { useApp, useTheme } from './state';
+import { BRAND, THEME, tint } from './themes';
+import { STONE_STYLES, styleLevel } from '../convex/options';
 import { useReduceMotion } from './motion';
 
 // Stone sizes from the bottom up, with a small tilt like the logo mark
@@ -24,19 +25,36 @@ export const MAX_STONES = STONES.length;
 // How much of the sun shows over the stack at a level (0 = none)
 const sunShown = (level) => (level >= 10 ? 1 : level === 9 ? 0.5 : level === 8 ? 0.3 : 0);
 
-function Stone({ index, k, drop }) {
+// Colors for each stone style: base stone, stones, and the highlight on each stone
+function stoneColors(style, pop) {
+  if (style === 'pop') return { base: BRAND.base, stone: tint(pop, 0.6), inner: tint(pop, 0.2) };
+  if (style === 'night') return { base: BRAND.pine, stone: THEME.ink, inner: THEME.mint };
+  return { base: BRAND.base, stone: BRAND.stone, inner: BRAND.stoneInner };
+}
+
+function Stone({ index, k, drop, colors, speckled }) {
   const { w, tilt } = STONES[index];
   const base = index === 0;
   const style = {
     width: w * k,
     height: STONE_H * k,
     borderRadius: (STONE_H * k) / 2,
-    backgroundColor: base ? BRAND.base : BRAND.stone,
+    backgroundColor: base ? colors.base : colors.stone,
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ rotate: `${tilt}deg` }],
   };
-  const inner = !base && <View style={{ width: w * k * 0.72, height: 6 * k, borderRadius: 3 * k, backgroundColor: BRAND.stoneInner }} />;
+  const inner =
+    !base &&
+    (speckled ? (
+      <View style={{ flexDirection: 'row', gap: 10 * k }}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={{ width: 5 * k, height: 5 * k, borderRadius: 3 * k, backgroundColor: colors.inner, marginTop: (i % 2 ? 4 : -3) * k }} />
+        ))}
+      </View>
+    ) : (
+      <View style={{ width: w * k * 0.72, height: 6 * k, borderRadius: 3 * k, backgroundColor: colors.inner }} />
+    ));
   if (!drop) return <View style={style}>{inner}</View>;
   return (
     <Animated.View style={[style, { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-70 * k, 0] }) }, { rotate: `${tilt}deg` }] }]}>
@@ -47,8 +65,13 @@ function Stone({ index, k, drop }) {
 
 // `k` scales the whole drawing. The newest stone drops in when the level goes up (or right away
 // with dropOnMount), unless Reduce motion is on.
-export function LevelStack({ level, k = 1, showNext = true, dropOnMount = false, label }) {
+export function LevelStack({ level, k = 1, showNext = true, dropOnMount = false, label, stoneStyle }) {
   const t = useTheme();
+  const { settings } = useApp();
+  // The picked stone style, as long as this level has earned it
+  const picked = stoneStyle ?? settings?.stoneStyle;
+  const style = level >= styleLevel(STONE_STYLES, picked) ? picked : 'classic';
+  const colors = stoneColors(style, t.pop);
   const reduce = useReduceMotion();
   const stones = Math.min(Math.max(1, level), MAX_STONES);
   const sun = sunShown(level);
@@ -98,7 +121,7 @@ export function LevelStack({ level, k = 1, showNext = true, dropOnMount = false,
         />
       )}
       {Array.from({ length: stones }, (_, i) => stones - 1 - i).map((i) => (
-        <Stone key={i} index={i} k={k} drop={dropping && i === stones - 1 ? drop : null} />
+        <Stone key={i} index={i} k={k} drop={dropping && i === stones - 1 ? drop : null} colors={colors} speckled={style === 'speckled'} />
       ))}
     </View>
   );

@@ -1,9 +1,9 @@
 // Focus Mode: a timer ring with a calm sound (rain, waves, forest, lo-fi, fireplace or piano), then a short break
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
-import { FOCUS_LENGTHS, ROOM_STALE_MS } from '../../convex/options';
-import { useOffline, useTheme } from '../state';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { FOCUS_LENGTHS, ROOM_BACKDROPS, ROOM_STALE_MS, styleLevel } from '../../convex/options';
+import { ThemeContext, useApp, useOffline, useTheme } from '../state';
 import { FONTS } from '../themes';
 import { Button, Card, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T } from '../ui';
 import { useReduceMotion } from '../motion';
@@ -12,6 +12,7 @@ import { useFocusSessions, useRoomMembers, useRoomOverview } from '../data';
 import { fmt } from '../mockData';
 import { BREAK_MS, clock, roomClock, roomName, ROOMS, useFocus, useNow } from '../focus';
 import { useWellbeing } from '../wellbeing';
+import { useProgress } from '../progress';
 
 // Two rows, so all seven fit on a small phone
 const SOUNDS = [
@@ -35,6 +36,53 @@ const TIPS = [
   'Step outside for a minute.',
 ];
 const minutesText = (n) => `${n} minute${n === 1 ? '' : 's'}`;
+
+// The room backdrop you picked (a reward from leveling up), drawn behind the timer
+function BackdropArt({ kind }) {
+  const t = useTheme();
+  if (kind === 'plain') return null;
+  return (
+    <View pointerEvents="none" aria-hidden style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {kind === 'rain' &&
+          Array.from({ length: 14 }, (_, i) => (
+            <Line key={i} x1={i * 8 - 4} y1={(i * 37) % 60} x2={i * 8 - 10} y2={((i * 37) % 60) + 14} stroke={t.sage} strokeWidth={0.6} opacity={0.35} />
+          ))}
+        {kind === 'hills' && (
+          <>
+            <Path d="M0 88 Q25 70 50 84 T100 78 V100 H0 Z" fill={t.sage} opacity={0.18} />
+            <Path d="M0 94 Q30 82 60 92 T100 90 V100 H0 Z" fill={t.sage} opacity={0.22} />
+          </>
+        )}
+        {kind === 'night' &&
+          Array.from({ length: 18 }, (_, i) => (
+            <Circle key={i} cx={(i * 53) % 100} cy={(i * 29) % 100} r={i % 3 ? 0.5 : 0.8} fill={t.bg} opacity={0.7} />
+          ))}
+      </Svg>
+    </View>
+  );
+}
+
+// A timer card with the room backdrop behind it. Night sky turns the card dark with light text.
+function BackdropCard({ children }) {
+  const t = useTheme();
+  const { settings } = useApp();
+  const level = useProgress()?.level ?? 1;
+  const picked = settings?.roomBackdrop;
+  const kind = picked && level >= styleLevel(ROOM_BACKDROPS, picked) ? picked : 'plain';
+  const theme =
+    kind === 'night'
+      ? { ...t, surface: t.ink, text: '#ffffff', muted: t.sageLight, primary: t.mint, onPrimary: t.ink, mint: t.primary, line: '#2a6e66', switchOff: t.sageLight }
+      : t;
+  return (
+    <ThemeContext.Provider value={theme}>
+      <Card style={{ gap: 20, overflow: 'hidden' }}>
+        <BackdropArt kind={kind} />
+        {children}
+      </Card>
+    </ThemeContext.Provider>
+  );
+}
 
 function TimerRing({ progress, time, label, breathing, color }) {
   const t = useTheme();
@@ -304,7 +352,7 @@ function RoomView() {
   const mins = Math.max(1, Math.ceil(c.leftMs / 60000));
   const label = c.phase === 'focus' ? `Focus, ${minutesText(mins)} left` : `Break, ${minutesText(mins)} until the next focus block`;
   return (
-    <Card style={{ gap: 20 }}>
+    <BackdropCard>
       <View style={{ gap: 2 }}>
         <T variant="label">Study room</T>
         <T variant="h2" accessibilityRole="header">{roomName(key)}</T>
@@ -333,7 +381,7 @@ function RoomView() {
       </Group>
       <SoundChips />
       <Button title="Leave room" icon="exit-outline" variant="secondary" onPress={focus.leaveRoom} />
-    </Card>
+    </BackdropCard>
   );
 }
 
@@ -351,7 +399,7 @@ export default function FocusScreen({ tab }) {
   const label = active ? `${minutesText(minsLeft)} left${session.phase === 'paused' ? ', paused' : ''}` : `${focus.length} minute session`;
 
   const timer = (
-    <Card style={{ gap: 20 }}>
+    <BackdropCard>
       {session.phase === 'idle' && (
         <Segmented
           label="Session length"
@@ -380,7 +428,7 @@ export default function FocusScreen({ tab }) {
           <Button style={{ flex: 1 }} title="End early" variant="ghost" onPress={() => setEnding(true)} />
         </Row>
       )}
-    </Card>
+    </BackdropCard>
   );
 
   // In a study room, the room takes the timer's place until you leave
