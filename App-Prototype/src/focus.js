@@ -8,7 +8,8 @@ import { useMutation } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { ROOM_BREAK_MINUTES, ROOM_FOCUS_MINUTES } from '../convex/options';
 import { dateKey } from './dates';
-import { stoneMessage, useSaveFocusSession } from './data';
+import { useSaveFocusSession } from './data';
+import { rewardMessage, useRewardText, useShowXp } from './progress';
 import { online, useApp } from './state';
 import { Toast } from './ui';
 
@@ -70,6 +71,8 @@ export const clock = (ms) => {
 
 export function FocusProvider({ children }) {
   const save = useSaveFocusSession();
+  const rewardText = useRewardText();
+  const showXp = useShowXp();
   const { live, settings } = useApp();
   const joinRemote = useMutation(api.rooms.join);
   const heartbeatRemote = useMutation(api.rooms.heartbeat);
@@ -125,12 +128,12 @@ export function FocusProvider({ children }) {
         completed,
       };
       if (s.roomKey) row.roomKey = s.roomKey;
-      const result = await save(row);
-      const stone = stoneMessage(result);
+      const reward = await save(row);
       const mins = `${actualMinutes} minute${actualMinutes === 1 ? '' : 's'}`;
-      if (stone) setToast(s.roomKey && completed ? `Nice work! ${mins} of focus.\n${stone}` : stone);
-      else if (s.roomKey && completed) setToast(`Nice work! ${mins} of focus. Time for a break.`);
-      else if (!completed) setToast('Session saved.');
+      if (s.roomKey && completed) setToast(rewardText(`Nice work! ${mins} of focus. Time for a break.`, reward));
+      else if (!completed) setToast(rewardText('Session saved.', reward));
+      // A solo session that ran to the end has the break card, which shows the XP quietly
+      else setSession((now) => (now.phase === 'break' && now.breakStart === s.endAt ? { ...now, xp: rewardMessage(reward, showXp) } : now));
     } catch {
       setToast({ text: "Couldn't save this session. Check your connection.", tone: 'error' });
     }

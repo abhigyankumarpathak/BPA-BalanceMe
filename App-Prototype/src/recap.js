@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { isOverPlan, RECAP_STYLE_STONE, RECAP_STYLES, stonesFor } from '../convex/options';
+import { isOverPlan, RECAP_STYLE_LEVEL, RECAP_STYLES } from '../convex/options';
 import { useApp, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
 import { Button, Card, ErrorNote, focusRing, Header, HeaderButton, Icon, IconBubble, PlanLegend, Portal, Row, Segmented, Skeleton, T, trapTab, Wordmark } from './ui';
 import { easeOut, useElapsed } from './motion';
 import { addDays, dayShort, fromKey, sevenDays, weekStart } from './dates';
-import { useRecapWeek, useStack } from './data';
+import { useRecapWeek } from './data';
+import { useProgress } from './progress';
+import { LevelStack } from './stack';
 import { fmt, MOODS } from './mockData';
 
 const STYLE_NAMES = { stones: 'Stones', waves: 'Waves', sunrise: 'Sunrise', dots: 'Dots' };
@@ -210,7 +212,7 @@ export function RecapCard({ today }) {
 // ---- Share card ----
 
 // Background art for each card style, drawn in brand colors (pop color only as dots and borders)
-function CardArt({ kind, w, h }) {
+function CardArt({ kind, w, h, level }) {
   const t = useTheme();
   if (kind === 'waves') {
     const y = h * 0.13;
@@ -246,24 +248,11 @@ function CardArt({ kind, w, h }) {
       </Svg>
     );
   }
-  // Stones: a small stack like the logo mark, on the right
+  // Stones: your own stack (your level), on the right
   const k = w / 300;
-  const stones = [
-    { width: 96, color: BRAND.base, tilt: 0 },
-    { width: 80, color: BRAND.stone, tilt: -5 },
-    { width: 66, color: BRAND.stone, tilt: 4 },
-    { width: 54, color: BRAND.stone, tilt: -4 },
-  ];
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', right: 22 * k, top: h * 0.4, width: 100 * k, alignItems: 'center', flexDirection: 'column-reverse', gap: 4 * k }}>
-      {stones.map((s, i) => (
-        <View
-          key={i}
-          style={{ width: s.width * k, height: 20 * k, borderRadius: 10 * k, backgroundColor: s.color, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${s.tilt}deg` }] }}
-        >
-          {i > 0 && <View style={{ width: s.width * k * 0.7, height: 5 * k, borderRadius: 3 * k, backgroundColor: BRAND.stoneInner }} />}
-        </View>
-      ))}
+    <View pointerEvents="none" style={{ position: 'absolute', right: 14 * k, bottom: h * 0.2, alignItems: 'center' }}>
+      <LevelStack level={level} k={0.8 * k} showNext={false} />
     </View>
   );
 }
@@ -277,7 +266,7 @@ function ShareCard({ kind, width, info }) {
     info.logged ? [`${info.under} of ${info.logged}`, 'days at or under my plan'] : null,
     info.focus ? [fmt(info.focus), 'of focus'] : null,
     info.wins ? [String(info.wins), info.wins === 1 ? 'offline win' : 'offline wins'] : null,
-    [String(info.stones), info.stones === 1 ? 'stone stacked' : 'stones stacked'],
+    [`Level ${info.level}`, info.levelName],
   ].filter(Boolean);
   const label = `My week on BalanceMe, ${info.range}. ${stats.map((s) => s.join(' ')).join('. ')}. Less screen. More you.`;
   return (
@@ -286,7 +275,7 @@ function ShareCard({ kind, width, info }) {
       aria-label={label}
       style={{ width, height: h, alignSelf: 'center', borderRadius: 24 * k, overflow: 'hidden', backgroundColor: bg, boxShadow: t.shadow }}
     >
-      <CardArt kind={kind} w={width} h={h} />
+      <CardArt kind={kind} w={width} h={h} level={info.level} />
       <View style={{ flex: 1, padding: 26 * k, paddingTop: kind === 'waves' ? h * 0.17 : 30 * k, justifyContent: 'space-between' }}>
         <View style={{ gap: 4 * k }}>
           <Text style={{ fontFamily: FONTS.head, fontSize: 28 * k, lineHeight: 32 * k, color: t.text }}>My week on BalanceMe</Text>
@@ -309,10 +298,10 @@ function ShareCard({ kind, width, info }) {
   );
 }
 
-function StyleOption({ kind, stones, selected, onPress }) {
+function StyleOption({ kind, level, selected, onPress }) {
   const t = useTheme();
-  const need = RECAP_STYLE_STONE[kind];
-  const locked = stones < need;
+  const need = RECAP_STYLE_LEVEL[kind];
+  const locked = level < need;
   const swatch = { stones: BRAND.stone, waves: t.sageLight, sunrise: BRAND.sun, dots: t.pop }[kind];
   return (
     <Pressable
@@ -323,7 +312,7 @@ function StyleOption({ kind, stones, selected, onPress }) {
       aria-checked={selected}
       aria-disabled={locked}
       accessibilityState={{ checked: selected, disabled: locked }}
-      accessibilityLabel={locked ? `${STYLE_NAMES[kind]}, locked. Earn at stone ${need}` : `${STYLE_NAMES[kind]} card style`}
+      accessibilityLabel={locked ? `${STYLE_NAMES[kind]}, not earned yet. Earn at level ${need}` : `${STYLE_NAMES[kind]} card style`}
       style={({ focused }) => [
         { flexBasis: '47%', flexGrow: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: selected ? t.primary : t.mint },
         focusRing(t, focused),
@@ -336,7 +325,7 @@ function StyleOption({ kind, stones, selected, onPress }) {
       )}
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: FONTS.bold, fontSize: 14, color: selected ? t.onPrimary : t.text }}>{STYLE_NAMES[kind]}</Text>
-        {locked && <Text style={{ fontFamily: FONTS.regular, fontSize: 13, color: t.muted }}>Earn at stone {need}</Text>}
+        {locked && <Text style={{ fontFamily: FONTS.regular, fontSize: 13, color: t.muted }}>Earn at level {need}</Text>}
       </View>
       {selected && <Icon name="checkmark" size={18} color={t.onPrimary} />}
     </Pressable>
@@ -349,13 +338,13 @@ function ShareScreen({ onClose, info }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { settings, updateSettings } = useApp();
-  const stack = useStack();
+  const progress = useProgress();
   const panel = useRef(null);
-  const stones = stack ? Math.max(stack.bestStone, stonesFor(stack.total)) : 0;
-  // Worked out on every render, so the saved style shows once the stack has loaded
+  const level = progress?.level ?? 1;
+  // Worked out on every render, so the saved style shows once the level has loaded
   const saved = settings.recapStyle;
   const [picked, setPicked] = useState(null);
-  const kind = picked ?? (stones >= (RECAP_STYLE_STONE[saved] ?? 0) ? saved : 'stones');
+  const kind = picked ?? (level >= (RECAP_STYLE_LEVEL[saved] ?? 1) ? saved : 'stones');
   const [error, setError] = useState(false);
   // The card fits the phone frame (420 wide on a computer) and keeps its 9:16 shape
   const cardWidth = Math.min(Math.min(width, 420) - 40, 320);
@@ -393,12 +382,16 @@ function ShareScreen({ onClose, info }) {
       >
         <Header title="Share card" left={<HeaderButton icon="chevron-back" label="Back" onPress={onClose} />} />
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, paddingBottom: insets.bottom + 32, gap: 16 }}>
-          {stack === undefined ? <Skeleton height={(cardWidth * 16) / 9} /> : <ShareCard kind={kind} width={cardWidth} info={{ ...info, stones }} />}
+          {progress === undefined ? (
+            <Skeleton height={(cardWidth * 16) / 9} />
+          ) : (
+            <ShareCard kind={kind} width={cardWidth} info={{ ...info, level, levelName: progress.levelName }} />
+          )}
           <View style={{ gap: 8 }}>
             <T variant="label">Card style</T>
             <View role="radiogroup" aria-label="Card style" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {RECAP_STYLES.map((s) => (
-                <StyleOption key={s} kind={s} stones={stones} selected={kind === s} onPress={() => pick(s)} />
+                <StyleOption key={s} kind={s} level={level} selected={kind === s} onPress={() => pick(s)} />
               ))}
             </View>
           </View>

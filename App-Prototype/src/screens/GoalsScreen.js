@@ -1,13 +1,13 @@
-// Goals: flexible "days a week" goals, and a stack of stones that grows with every check-in
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
-import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS, MILESTONES, stonesFor } from '../../convex/options';
+// Goals: flexible "days a week" goals, and your stack: one stone for every level you reach
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
 import { useTheme } from '../state';
-import { BRAND, FONTS } from '../themes';
 import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
-import { useReduceMotion } from '../motion';
 import { addDays, todayKey, weekStart } from '../dates';
-import { stoneMessage, useGoalActions, useGoals, useStack } from '../data';
+import { useGoalActions, useGoals } from '../data';
+import { levelProgress, useProgress, useRewardText, useShowXp } from '../progress';
+import { LevelStack, MAX_STONES } from '../stack';
 
 const TEMPLATES = [
   { kind: 'screen', title: 'Stay under my screen time plan' },
@@ -26,107 +26,29 @@ const AUTO_NOTE = {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// Stone sizes from the bottom up, with a small tilt like the logo mark
-const STONES = [
-  { w: 118, tilt: 0 },
-  { w: 102, tilt: -5 },
-  { w: 90, tilt: 4 },
-  { w: 80, tilt: -4 },
-  { w: 70, tilt: 5 },
-  { w: 62, tilt: -3 },
-  { w: 54, tilt: 3 },
-];
-const STONE_H = 22;
-const STONE_GAP = 4;
-
-function Stone({ index, newest, drop }) {
+// The main card: your level as a stack of stones, and the XP to the next level
+function StackCard({ progress }) {
   const t = useTheme();
-  const { w, tilt } = STONES[index];
-  const base = index === 0;
-  const style = {
-    width: w,
-    height: STONE_H,
-    borderRadius: STONE_H / 2,
-    backgroundColor: base ? BRAND.base : BRAND.stone,
-    borderWidth: newest ? 3 : 0,
-    borderColor: t.pop,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: `${tilt}deg` }],
-  };
-  const inner = !base && <View style={{ width: w * 0.72, height: 6, borderRadius: 3, backgroundColor: BRAND.stoneInner }} />;
-  if (!drop) return <View style={style}>{inner}</View>;
-  return (
-    <Animated.View style={[style, { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-70, 0] }) }, { rotate: `${tilt}deg` }] }]}>
-      {inner}
-    </Animated.View>
-  );
-}
-
-function StackCard({ stack }) {
-  const t = useTheme();
-  const reduce = useReduceMotion();
-  const { total, bestStone } = stack;
-  // A stone, once reached, stays even if a check-in is taken back
-  const shown = Math.max(bestStone, stonesFor(total));
-  const drop = useRef(new Animated.Value(1)).current;
-  const seen = useRef(shown);
-  const [dropping, setDropping] = useState(false);
-
-  useEffect(() => {
-    if (shown > seen.current && !reduce) {
-      setDropping(true);
-      drop.setValue(0);
-      Animated.timing(drop, { toValue: 1, duration: 600, easing: Easing.bounce, useNativeDriver: Platform.OS !== 'web' }).start(() =>
-        setDropping(false),
-      );
-    }
-    seen.current = shown;
-  }, [shown, reduce, drop]);
-
-  const done = shown >= MILESTONES.length;
-  const next = MILESTONES[shown];
-  const prev = shown ? MILESTONES[shown - 1] : 0;
-  const progress = done ? 1 : Math.max(0, Math.min(1, (total - prev) / (next - prev)));
-  const empty = total === 0 && shown === 0;
-  const label = `${plural(shown, 'stone')}, ${plural(total, 'check-in')}${done ? '' : `, next stone at ${next}`}`;
-
+  const showXp = useShowXp();
+  const { level, levelName, nextXp, nextName, xp } = progress;
+  const toNext = nextXp - xp;
+  const label = `Level ${level}, ${levelName}. ${plural(Math.min(level, MAX_STONES), 'stone')}.${showXp ? ` ${toNext} XP to the next level.` : ''}`;
   return (
     <Card>
       <T variant="h2" accessibilityRole="header">Your stack</T>
       <Row gap={16} style={{ alignItems: 'flex-end' }}>
-        <View role="img" aria-label={label} style={{ width: 124, alignItems: 'center', gap: STONE_GAP, flexDirection: 'column-reverse' }}>
-          {Array.from({ length: shown }, (_, i) => (
-            <Stone key={i} index={i} newest={i === shown - 1} drop={dropping && i === shown - 1 ? drop : null} />
-          ))}
-          {!done && (
-            <View
-              style={{
-                width: STONES[shown].w,
-                height: STONE_H,
-                borderRadius: STONE_H / 2,
-                borderWidth: 2,
-                borderStyle: 'dashed',
-                borderColor: t.muted,
-                transform: [{ rotate: `${STONES[shown].tilt}deg` }],
-              }}
-            />
-          )}
-        </View>
+        <LevelStack level={level} label={label} />
         <View style={{ flex: 1, gap: 6 }}>
-          {/* Big number, smaller word, so it stays on one line on small phones */}
-          <Text style={{ fontFamily: FONTS.head, fontSize: 40, lineHeight: 44, color: t.text, letterSpacing: -0.5 }}>
-            {total}
-            <Text style={{ fontSize: 18, letterSpacing: 0 }}> {total === 1 ? 'check-in' : 'check-ins'}</Text>
-          </Text>
-          <T variant="muted">
-            {done
-              ? "You've stacked every stone. Legend."
-              : empty
-                ? 'Your stack starts with your first check-in.'
-                : `Next stone at ${next}.`}
-          </T>
-          <Progress value={progress} color={t.primary} />
+          <T variant="label">Level {level}</T>
+          <T variant="title" style={{ lineHeight: 32 }}>{levelName}</T>
+          {showXp ? (
+            <>
+              <T variant="muted">{toNext} XP to {nextName}</T>
+              <Progress value={levelProgress(progress)} />
+            </>
+          ) : (
+            <T variant="muted">Your stack grows every time you take care of yourself.</T>
+          )}
         </View>
       </Row>
     </Card>
@@ -233,7 +155,7 @@ function GoalSheet({ visible, goal, onClose, onDone }) {
   if (confirm) {
     return (
       <Sheet visible={visible} title="Remove this goal?" onClose={onClose}>
-        <T>Your check-ins still count toward your stack.</T>
+        <T>Your check-ins and the XP they earned stay.</T>
         {errorText}
         <Button title={saving ? 'Removing…' : 'Remove'} onPress={() => run(() => actions.remove(goal._id))} disabled={saving} />
         <Button title="Keep it" variant="ghost" onPress={() => setConfirm(false)} />
@@ -296,7 +218,8 @@ export default function GoalsScreen({ tab }) {
   const today = todayKey();
   const from = weekStart(today);
   const goals = useGoals(from, addDays(from, 6), today);
-  const stack = useStack();
+  const progress = useProgress();
+  const rewardText = useRewardText();
   const { toggle } = useGoalActions();
   const [sheet, setSheet] = useState(null); // { goal } while open
   const [sheetKey, setSheetKey] = useState(0);
@@ -313,9 +236,10 @@ export default function GoalsScreen({ tab }) {
     setBusy(goal._id);
     setError(false);
     try {
-      const result = await toggle(goal._id, today);
-      const msg = stoneMessage(result);
-      if (msg) setToast(msg);
+      const { done, reward } = await toggle(goal._id, today);
+      // Only checking off says anything, and only when there's XP to show: "Checked off. +10 XP"
+      const text = done ? rewardText('Checked off.', reward) : null;
+      if (text && text !== 'Checked off.') setToast(text.replace('\n', ' '));
     } catch {
       setError(true);
     }
@@ -327,11 +251,11 @@ export default function GoalsScreen({ tab }) {
   return (
     <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
-      {goals === undefined || stack === undefined ? (
+      {goals === undefined || progress === undefined ? (
         <Loading heights={[200, 160, 160]} />
       ) : (
         <>
-          <StackCard stack={stack} />
+          <StackCard progress={progress} />
           <Card style={{ gap: 16 }}>
             <T variant="h2" accessibilityRole="header">This week</T>
             {error && <ErrorNote />}

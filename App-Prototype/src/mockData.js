@@ -1,6 +1,6 @@
 // Sample data for the demo account (Jordan). Nothing here comes from a real device or account,
 // and the demo never saves anything.
-import { DEFAULT_SETTINGS, isOverPlan, stonesFor } from '../convex/options';
+import { DEFAULT_SETTINGS, isOverPlan } from '../convex/options';
 import { addDays, todayKey } from './dates';
 
 export { FOCUS_AREAS } from '../convex/options';
@@ -16,7 +16,7 @@ export const MOODS = [
 ];
 
 export const MOOD_REPLIES = {
-  1: "Thanks for being honest. Rough days happen. Maybe try a short walk or text a friend you trust.",
+  1: "Thanks for being honest. Rough days happen. Want to try something small?",
   2: 'Noted. A small break from the screen might help you reset.',
   3: "Okay is okay. Let's keep the day steady.",
   4: "Nice! Let's keep that good energy going.",
@@ -95,7 +95,6 @@ export function makeDemoData() {
     if (!isOverPlan(log.minutes, settings.dailyGoalMinutes)) goalCheckins.push({ goalId: 'g1', date: log.date, auto: true });
   });
   SAMPLE_GOALS.forEach((g) => (g.days || []).forEach((ago) => goalCheckins.push({ goalId: g._id, date: addDays(today, -ago) })));
-  settings.bestStone = stonesFor(goalCheckins.length);
 
   // Focus sessions: [days ago, hour started, planned, actual, sound]. The finished ones match
   // the days the focus goal above was checked off.
@@ -139,5 +138,23 @@ export function makeDemoData() {
     [6, '19:10', 'swap', 'Dance to one song'],
   ].map(([ago, time, response, swapTitle]) => ({ at: at(ago, time), kind: 'longScroll', response, swapTitle }));
 
-  return { settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents };
+  // XP: 680, so Jordan is Level 4 (Steady Stone), 20 XP from Balancer. Today's log already earned
+  // its XP (and checked off the screen time goal), so two more things today reach level 5.
+  const progress = {
+    xp: 680,
+    events: [
+      { source: 'carryOver', refKey: 'carryOver', date: addDays(today, -14), xp: 655 },
+      { source: 'log', refKey: `log:${today}`, date: today, xp: 10 },
+      { source: 'plan', refKey: `plan:${today}`, date: today, xp: 5 },
+      { source: 'goal', refKey: `goal:g1:${today}`, date: today, xp: 10 },
+    ],
+  };
+
+  // Two earlier resets that helped
+  const resets = [
+    { date: addDays(today, -4), at: at(4, '21:15'), kind: 'breathe', after: 'better' },
+    { date: addDays(today, -9), at: at(9, '17:40'), kind: 'ground', after: 'better' },
+  ];
+
+  return { settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
 }

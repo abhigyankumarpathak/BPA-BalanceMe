@@ -9,7 +9,8 @@ import { FONTS } from './themes';
 import { Button, focusRing, Icon, IconBubble, Portal, Row, T, Toast } from './ui';
 import { useReduceMotion } from './motion';
 import { lastSevenDays, todayKey } from './dates';
-import { stoneMessage, useAddWin, useNudges, useRecordNudge, useScreenLogs, useSwapIdeas } from './data';
+import { useAddWin, useNudges, useRecordNudge, useScreenLogs, useSwapIdeas } from './data';
+import { useRewardText } from './progress';
 
 const AUTO_CLOSE_MS = 20000;
 const SNOOZE_MS = 5 * 60000;
@@ -184,6 +185,7 @@ export function NudgeProvider({ children }) {
   const busiest = useBusiestTime();
   const record = useRecordNudge();
   const addWin = useAddWin();
+  const rewardText = useRewardText();
   const [nudge, setNudge] = useState(null);
   const [step, setStep] = useState(0); // restarts the auto-close timer
   const [focused, setFocused] = useState(false);
@@ -202,13 +204,13 @@ export function NudgeProvider({ children }) {
     const kind = nudge.kind;
     setNudge(null);
     try {
-      let stone = null;
-      if (swap) {
-        const result = await addWin({ date: todayKey(), title: swap.title, category: swap.category, minutes: swap.minutes, source: 'nudge' });
-        stone = stoneMessage(result);
-      }
-      await record({ kind, response, swapTitle: swap?.title });
-      if (message) setToast(stone ? `${message}\n${stone}` : message);
+      const date = todayKey();
+      let won = null;
+      if (swap) won = await addWin({ date, title: swap.title, category: swap.category, minutes: swap.minutes, source: 'nudge' });
+      const answered = await record({ date, kind, response, swapTitle: swap?.title });
+      // A swap earns for the win and for answering, so the toast shows both as one number
+      const reward = won && answered ? { ...answered, xp: won.xp + answered.xp, levelUp: won.levelUp || answered.levelUp } : won || answered;
+      if (message) setToast(rewardText(message, reward));
     } catch {
       setToast({ text: ERROR, tone: 'error' });
     }

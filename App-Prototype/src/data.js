@@ -1,14 +1,58 @@
 // Reading and saving the user's logs. Signed-in accounts use Convex; the demo uses its sample data.
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
-import { BUILT_IN_SWAPS, isOverPlan, OFFLINE_GOAL_MINUTES, ROOM_KEYS, stonesFor, STONE_UNLOCKS } from '../convex/options';
+import {
+  BUILT_IN_SWAPS,
+  FOCUS_EARLY_MINUTES,
+  FOCUS_EARLY_XP,
+  isOverPlan,
+  levelFor,
+  levelName,
+  OFFLINE_GOAL_MINUTES,
+  ROOM_KEYS,
+  xpFor,
+} from '../convex/options';
 import { SAMPLE_ROOMS } from './mockData';
 import { online, useApp } from './state';
+import { useCelebrate } from './progress';
 
 const byDate = (rows) => Object.fromEntries(rows.map((r) => [r.date, r]));
 const inRange = (rows, from, to) => rows.filter((r) => r.date >= from && r.date <= to);
 // Convex doesn't accept undefined values, so drop empty optional fields before saving
 const clean = (row) => Object.fromEntries(Object.entries(row).filter(([, v]) => v !== undefined));
+
+// ---- XP ----
+
+// Two rewards from one action as one (same as mergeRewards in convex/lib.ts)
+const merge = (a, b) =>
+  !a || !b ? a || b : { xp: a.xp + b.xp, xpTotal: b.xpTotal, level: b.level, levelName: b.levelName, levelUp: a.levelUp || b.levelUp };
+
+// The demo's version of award() in convex/lib.ts: same limits, kept in memory.
+// `list` is [{ source, refKey, date, amount }]. Returns [next demo data, reward].
+function demoAward(d, list) {
+  let progress = d.progress;
+  let reward = null;
+  list.forEach(({ source, refKey, date, amount }) => {
+    if (progress.events.some((e) => e.refKey === refKey)) return;
+    const xp = xpFor(source, progress.events.filter((e) => e.date === date), amount);
+    const total = progress.xp + xp;
+    const before = levelFor(progress.xp);
+    const level = levelFor(total);
+    progress = { ...progress, xp: total, events: [...progress.events, { source, refKey, date, xp }] };
+    reward = merge(reward, { xp, xpTotal: total, level, levelName: levelName(level), levelUp: level > before });
+  });
+  return [{ ...d, progress }, reward];
+}
+
+// Runs a backend save and passes what it earned to the level-up sheet. Returns the reward.
+function useRewarded() {
+  const celebrate = useCelebrate();
+  return async (save, onSlow) => {
+    const result = await online(save, onSlow);
+    celebrate(result?.reward);
+    return result?.reward ?? null;
+  };
+}
 
 // Screen time logs between two dates, as { date: log }. undefined while loading.
 export function useScreenLogs(from, to) {
@@ -21,6 +65,8 @@ export function useScreenLogs(from, to) {
 
 export function useSaveScreenLog() {
   const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
   // Show the new log right away; Convex puts it back if the save fails
   const upsert = useMutation(api.screenLogs.upsert).withOptimisticUpdate((store, row) => {
     for (const { args, value } of store.getAllQueries(api.screenLogs.range)) {
@@ -32,14 +78,19 @@ export function useSaveScreenLog() {
     if (isDemo) {
       let result;
       setDemo((d) => {
-        const next = { ...d, screenLogs: { ...d.screenLogs, [row.date]: row } };
-        const done = !isOverPlan(row.minutes, d.settings.dailyGoalMinutes);
-        [next.goalCheckins, result] = demoAutoCheck(next, 'screen', row.date, done);
-        return withBestStone(next, result);
+        let next = { ...d, screenLogs: { ...d.screenLogs, [row.date]: row } };
+        const near = !isOverPlan(row.minutes, d.settings.dailyGoalMinutes);
+        let checked;
+        [next.goalCheckins, checked] = demoAutoCheck(next, 'screen', row.date, near);
+        const list = [{ source: 'log', refKey: `log:${row.date}`, date: row.date }];
+        if (near) list.push({ source: 'plan', refKey: `plan:${row.date}`, date: row.date });
+        [next, result] = demoAward(next, [...list, ...goalAwards(checked, row.date)]);
+        return next;
       });
+      celebrate(result);
       return result;
     }
-    return online(() => upsert(clean(row)), onSlow);
+    return rewarded(() => upsert(clean(row)), onSlow);
   };
 }
 
@@ -54,8 +105,10 @@ export function useMoods(from, to) {
 
 export function useSaveMood() {
   const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
   const upsert = useMutation(api.moods.upsert).withOptimisticUpdate((store, row) => {
-    const saved = { date: row.date, mood: row.mood, note: row.note?.trim() || undefined };
+    const saved = { date: row.date, mood: row.mood, note: row.note?.trim() || undefined, feelings: row.feelings };
     for (const { args, value } of store.getAllQueries(api.moods.range)) {
       if (!value || row.date < args.from || row.date > args.to) continue;
       store.setQuery(api.moods.range, args, [...value.filter((r) => r.date !== row.date), saved]);
@@ -63,52 +116,41 @@ export function useSaveMood() {
   });
   return async (row, onSlow) => {
     if (isDemo) {
-      setDemo((d) => ({ ...d, moods: { ...d.moods, [row.date]: { ...row, note: row.note?.trim() || undefined } } }));
-      return;
+      let result;
+      setDemo((d) => {
+        let next = { ...d, moods: { ...d.moods, [row.date]: { ...row, note: row.note?.trim() || undefined } } };
+        [next, result] = demoAward(next, [{ source: 'mood', refKey: `mood:${row.date}`, date: row.date }]);
+        return next;
+      });
+      celebrate(result);
+      return result;
     }
-    return online(() => upsert(clean(row)), onSlow);
+    return rewarded(() => upsert(clean({ ...row, feelings: row.feelings?.length ? row.feelings : undefined })), onSlow);
   };
 }
 
 // ---- Goals ----
 
-// Toast text after a check-in that reached a new stone, or null
-export function stoneMessage(result) {
-  if (!result?.newStone) return null;
-  const unlock = STONE_UNLOCKS[result.newStone];
-  const line = `New stone! That's ${result.total} check-ins.`;
-  return unlock ? `${line}\nNew recap card style: ${unlock}.` : line;
-}
+// Goal XP for check-offs the app made by itself
+const goalAwards = (goalIds, date) => goalIds.map((id) => ({ source: 'goal', refKey: `goal:${id}:${date}`, date }));
 
-// Demo versions of the backend's goal rules (see convex/lib.ts)
-function demoStack(d, extra = 0) {
-  const total = d.goalCheckins.length + extra;
-  const best = d.settings.bestStone ?? 0;
-  const stones = stonesFor(total);
-  return { total, newStone: stones > best ? stones : null };
-}
-function withBestStone(d, result) {
-  if (!result?.newStone) return d;
-  return { ...d, settings: { ...d.settings, bestStone: result.newStone } };
-}
 // Checks off (or takes back the app's own check-offs for) every active goal of a kind on a day
+// Returns [check-ins, ids of the goals it just checked off]
 function demoAutoCheck(d, kind, date, done) {
   let rows = d.goalCheckins;
-  let changed = false;
+  const checked = [];
   d.goals
     .filter((g) => g.active && g.kind === kind)
     .forEach((g) => {
       const existing = rows.find((c) => c.goalId === g._id && c.date === date);
       if (done && !existing) {
         rows = [...rows, { goalId: g._id, date, auto: true }];
-        changed = true;
+        checked.push(g._id);
       } else if (!done && existing?.auto) {
         rows = rows.filter((c) => c !== existing);
-        changed = true;
       }
     });
-  const result = changed && done ? demoStack({ ...d, goalCheckins: rows }) : null;
-  return [rows, result];
+  return [rows, checked];
 }
 
 // Active goals with this week's count, sorted oldest first. undefined while loading.
@@ -127,17 +169,9 @@ export function useGoals(from, to, today) {
   return remote === undefined ? undefined : remote || [];
 }
 
-// Total check-ins and the best stone. undefined while loading.
-export function useStack() {
-  const { live, isDemo, demo } = useApp();
-  const remote = useQuery(api.goals.stack, live ? {} : 'skip');
-  if (isDemo) return { total: demo.goalCheckins.length, bestStone: demo.settings.bestStone ?? 0 };
-  if (!live) return { total: 0, bestStone: 0 };
-  return remote === undefined ? undefined : remote || { total: 0, bestStone: 0 };
-}
-
 export function useGoalActions() {
   const { isDemo, setDemo } = useApp();
+  const celebrate = useCelebrate();
   const addRemote = useMutation(api.goals.add);
   const updateRemote = useMutation(api.goals.update);
   const removeRemote = useMutation(api.goals.remove).withOptimisticUpdate((store, { goalId }) => {
@@ -147,7 +181,6 @@ export function useGoalActions() {
   });
   // The check shows right away; Convex puts it back if the save fails
   const toggleRemote = useMutation(api.goals.toggle).withOptimisticUpdate((store, { goalId, date }) => {
-    let delta = 0;
     for (const { args, value } of store.getAllQueries(api.goals.list)) {
       if (!value) continue;
       store.setQuery(
@@ -156,13 +189,10 @@ export function useGoalActions() {
         value.map((g) => {
           if (g._id !== goalId || date < args.from || date > args.to) return g;
           const was = date === args.today ? g.doneToday : false;
-          delta = was ? -1 : 1;
-          return { ...g, doneToday: date === args.today ? !was : g.doneToday, weekCount: g.weekCount + delta };
+          return { ...g, doneToday: date === args.today ? !was : g.doneToday, weekCount: g.weekCount + (was ? -1 : 1) };
         }),
       );
     }
-    const stack = store.getQuery(api.goals.stack, {});
-    if (stack && delta) store.setQuery(api.goals.stack, {}, { ...stack, total: stack.total + delta });
   });
 
   if (isDemo) {
@@ -179,18 +209,20 @@ export function useGoalActions() {
         })),
       remove: async (goalId) =>
         setDemo((d) => ({ ...d, goals: d.goals.map((g) => (g._id === goalId ? { ...g, active: false } : g)) })),
+      // Returns { done, reward }
       toggle: async (goalId, date) => {
         let result;
         setDemo((d) => {
           const existing = d.goalCheckins.find((c) => c.goalId === goalId && c.date === date);
           if (existing) {
-            result = { done: false, total: d.goalCheckins.length - 1, newStone: null };
+            result = { done: false, reward: null };
             return { ...d, goalCheckins: d.goalCheckins.filter((c) => c !== existing) };
           }
-          const next = { ...d, goalCheckins: [...d.goalCheckins, { goalId, date }] };
-          result = { done: true, ...demoStack(next) };
-          return withBestStone(next, result);
+          const [next, reward] = demoAward({ ...d, goalCheckins: [...d.goalCheckins, { goalId, date }] }, goalAwards([goalId], date));
+          result = { done: true, reward };
+          return next;
         });
+        celebrate(result.reward);
         return result;
       },
     };
@@ -199,7 +231,11 @@ export function useGoalActions() {
     add: (goal) => online(() => addRemote(clean({ ...goal, why: goal.why?.trim() || undefined }))),
     update: ({ goalId, ...fields }) => online(() => updateRemote(clean({ goalId, ...fields, why: fields.why?.trim() || undefined }))),
     remove: (goalId) => online(() => removeRemote({ goalId })),
-    toggle: (goalId, date) => online(() => toggleRemote({ goalId, date })),
+    toggle: async (goalId, date) => {
+      const result = await online(() => toggleRemote({ goalId, date }));
+      celebrate(result?.reward);
+      return { done: !!result?.done, reward: result?.reward ?? null };
+    },
   };
 }
 
@@ -216,6 +252,8 @@ export function useFocusSessions(from, to) {
 
 export function useSaveFocusSession() {
   const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
   const saveRemote = useMutation(api.focus.save).withOptimisticUpdate((store, row) => {
     for (const { args, value } of store.getAllQueries(api.focus.range)) {
       if (!value || row.date < args.from || row.date > args.to) continue;
@@ -227,13 +265,21 @@ export function useSaveFocusSession() {
       let result = null;
       setDemo((d) => {
         let next = { ...d, focusSessions: [...d.focusSessions, row] };
-        if (!row.completed) return next;
-        [next.goalCheckins, result] = demoAutoCheck(next, 'focus', row.date, true);
-        return withBestStone(next, result);
+        const refKey = `focus:${row.startedAt}`;
+        if (!row.completed) {
+          if (row.actualMinutes < FOCUS_EARLY_MINUTES) return next;
+          [next, result] = demoAward(next, [{ source: 'focus', refKey, date: row.date, amount: FOCUS_EARLY_XP }]);
+          return next;
+        }
+        let checked;
+        [next.goalCheckins, checked] = demoAutoCheck(next, 'focus', row.date, true);
+        [next, result] = demoAward(next, [{ source: 'focus', refKey, date: row.date }, ...goalAwards(checked, row.date)]);
+        return next;
       });
+      celebrate(result);
       return result;
     }
-    return online(() => saveRemote(row));
+    return rewarded(() => saveRemote(row));
   };
 }
 
@@ -283,9 +329,11 @@ export function useWins(from, to) {
   return remote === undefined ? undefined : remote || [];
 }
 
-// Logs an offline win. Returns the goal stack result (for a "New stone!" message).
+// Logs an offline win. Returns what it earned.
 export function useAddWin() {
   const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
   const addRemote = useMutation(api.wins.add).withOptimisticUpdate((store, row) => {
     for (const { args, value } of store.getAllQueries(api.wins.range)) {
       if (!value || row.date < args.from || row.date > args.to) continue;
@@ -296,15 +344,21 @@ export function useAddWin() {
     if (isDemo) {
       let result = null;
       setDemo((d) => {
-        const next = { ...d, offlineWins: [...d.offlineWins, row] };
+        let next = { ...d, offlineWins: [...d.offlineWins, row] };
+        const list = [{ source: 'win', refKey: `win:${next.offlineWins.length}:${Date.now()}`, date: row.date }];
         const minutes = next.offlineWins.filter((w) => w.date === row.date).reduce((sum, w) => sum + w.minutes, 0);
-        if (minutes < OFFLINE_GOAL_MINUTES) return next;
-        [next.goalCheckins, result] = demoAutoCheck(next, 'offline', row.date, true);
-        return withBestStone(next, result);
+        if (minutes >= OFFLINE_GOAL_MINUTES) {
+          let checked;
+          [next.goalCheckins, checked] = demoAutoCheck(next, 'offline', row.date, true);
+          list.push(...goalAwards(checked, row.date));
+        }
+        [next, result] = demoAward(next, list);
+        return next;
       });
+      celebrate(result);
       return result;
     }
-    return online(() => addRemote(row));
+    return rewarded(() => addRemote(row));
   };
 }
 
@@ -321,17 +375,53 @@ export function useNudges(limit = 5) {
 
 export function useRecordNudge() {
   const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
   const recordRemote = useMutation(api.nudges.record).withOptimisticUpdate((store, row) => {
+    const { date: _day, ...event } = row;
     for (const { args, value } of store.getAllQueries(api.nudges.recent)) {
-      if (value) store.setQuery(api.nudges.recent, args, [{ ...row, at: Date.now() }, ...value].slice(0, args.limit));
+      if (value) store.setQuery(api.nudges.recent, args, [{ ...event, at: Date.now() }, ...value].slice(0, args.limit));
     }
   });
+  // row: { date, kind, response, swapTitle }. Returns what it earned.
   return async (row) => {
     if (isDemo) {
-      setDemo((d) => ({ ...d, nudgeEvents: [...d.nudgeEvents, { ...row, at: Date.now() }] }));
-      return;
+      let result = null;
+      const at = Date.now();
+      setDemo((d) => {
+        const { date, ...event } = row;
+        let next = { ...d, nudgeEvents: [...d.nudgeEvents, { ...event, at }] };
+        if (row.response !== 'dismissed') [next, result] = demoAward(next, [{ source: 'nudge', refKey: `nudge:${at}`, date }]);
+        return next;
+      });
+      celebrate(result);
+      return result;
     }
-    await online(() => recordRemote(clean(row)));
+    return rewarded(() => recordRemote(clean(row)));
+  };
+}
+
+// ---- Take a minute ----
+
+// Saves a finished reset: { date, kind, after }. The words from Kind words never come here.
+export function useSaveReset() {
+  const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
+  const saveRemote = useMutation(api.resets.save);
+  return async (row) => {
+    if (isDemo) {
+      let result = null;
+      const at = Date.now();
+      setDemo((d) => {
+        let next = { ...d, resets: [...d.resets, { ...row, at }] };
+        [next, result] = demoAward(next, [{ source: 'reset', refKey: `reset:${at}`, date: row.date }]);
+        return next;
+      });
+      celebrate(result);
+      return result;
+    }
+    return rewarded(() => saveRemote(clean(row)));
   };
 }
 

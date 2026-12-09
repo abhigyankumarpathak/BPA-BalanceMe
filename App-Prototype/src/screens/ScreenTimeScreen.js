@@ -8,7 +8,8 @@ import { FONTS } from '../themes';
 import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, PlanLegend, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, Toast } from '../ui';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
-import { stoneMessage, useSaveScreenLog, useScreenLogs } from '../data';
+import { useSaveScreenLog, useScreenLogs } from '../data';
+import { useRewardText } from '../progress';
 import { fmt, spoken } from '../mockData';
 
 const BUSIEST = [
@@ -388,6 +389,7 @@ export default function ScreenTimeScreen({ tab }) {
   const [sheetKey, setSheetKey] = useState(0);
   const [runKey, setRunKey] = useState(0);
   const [toast, setToast] = useState(null);
+  const rewardText = useRewardText();
 
   const open = () => {
     setSheetKey((k) => k + 1); // fresh form every time it opens
@@ -422,9 +424,8 @@ export default function ScreenTimeScreen({ tab }) {
         onSaved={(result) => {
           setSheet(false);
           setRunKey((k) => k + 1);
-          // A day at or under plan can check off a goal, and that can add a stone
-          const stone = stoneMessage(result);
-          setToast(stone ? `Saved. ${stone}` : 'Saved. Thanks for checking in.');
+          // The XP it earned goes on a second line
+          setToast(rewardText('Saved. Thanks for checking in.', result));
         }}
       />
       <Toast message={toast} onDone={() => setToast(null)} />

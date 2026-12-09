@@ -7,7 +7,8 @@ import { FONTS } from '../themes';
 import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
 import { useReduceMotion } from '../motion';
 import { addDays, dayShort, fromKey, todayKey, weekStart } from '../dates';
-import { stoneMessage, useAddWin, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
+import { useAddWin, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
+import { useRewardText } from '../progress';
 import { useNudge } from '../nudges';
 
 const ERROR = SAVE_ERROR;
@@ -251,6 +252,7 @@ function SwapIdeas({ onToast }) {
   const from = weekStart(today);
   const wins = useWins(from, addDays(from, 6));
   const addWin = useAddWin();
+  const rewardText = useRewardText();
   const { remove } = useSwapActions();
   const [filter, setFilter] = useState('all');
   const [open, setOpen] = useState(null);
@@ -287,8 +289,7 @@ function SwapIdeas({ onToast }) {
     const result = await addWin({ date: today, title: idea.title, category: idea.category, minutes: idea.minutes, source: 'swap' });
     setOpen(null);
     setDone(idea.title);
-    const stone = stoneMessage(result);
-    onToast(stone ? `Nice! That's an offline win.\n${stone}` : "Nice! That's an offline win.");
+    onToast(rewardText("Nice! That's an offline win.", result));
   };
 
   return (
