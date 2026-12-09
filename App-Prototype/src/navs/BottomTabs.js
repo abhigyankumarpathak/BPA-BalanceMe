@@ -112,7 +112,7 @@ export default function BottomTabs({ onProfile }) {
                 ]}
               >
                 {/* Active tab: a soft pill in the user's pop color */}
-                <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: on ? tint(t.pop, 0.3) : 'transparent' }}>
+                <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: on ? t.mint : 'transparent', borderWidth: 1.5, borderColor: on ? t.pop : 'transparent' }}>
                   <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
                 </View>
                 <Text

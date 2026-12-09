@@ -37,10 +37,10 @@ function Badge({ badge, earned, onPress }) {
           borderRadius: 28,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: earned ? t.popSoft : 'transparent',
-          borderWidth: earned ? 0 : 2,
-          borderStyle: 'dashed',
-          borderColor: t.switchOff,
+          backgroundColor: earned ? t.mint : 'transparent',
+          borderWidth: 2,
+          borderStyle: earned ? 'solid' : 'dashed',
+          borderColor: earned ? t.pop : t.switchOff,
         }}
       >
         <Icon name={badge.icon} size={26} color={earned ? t.text : t.muted} />

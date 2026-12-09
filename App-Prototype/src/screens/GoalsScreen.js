@@ -126,7 +126,7 @@ function ProgressLink({ level }) {
       accessibilityRole="button"
       aria-label={`Badges and rewards. ${line}`}
       style={({ focused }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, padding: 12, borderRadius: 16, backgroundColor: t.popSoft },
+        { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, padding: 12, borderRadius: 16, backgroundColor: t.mint },
         focusRing(t, focused),
       ]}
     >

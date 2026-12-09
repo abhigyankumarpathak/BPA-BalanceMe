@@ -162,7 +162,7 @@ function DayBar({ date, log, plan, max, height, progress, selected, isToday, onP
           fontFamily: isToday || selected ? FONTS.heavy : FONTS.semibold,
           color: isToday || selected ? t.text : t.muted,
           // Today gets a soft pop highlight
-          ...(isToday && { backgroundColor: t.popSoft, paddingHorizontal: 6, borderRadius: 999, overflow: 'hidden' }),
+          ...(isToday && { backgroundColor: t.mint, borderWidth: 1.5, borderColor: t.pop, paddingHorizontal: 6, borderRadius: 999, overflow: 'hidden' }),
         }}
       >
         {isToday ? 'Today' : dayShort(date)}
@@ -257,7 +257,7 @@ function WeekCard({ days, logs, plan, today, runKey }) {
 function Fact({ label, value }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, gap: 2, padding: 12, borderRadius: 14, backgroundColor: t.popSoft }}>
+    <View style={{ flex: 1, gap: 2, padding: 12, borderRadius: 14, backgroundColor: t.mint, borderLeftWidth: 4, borderLeftColor: t.pop }}>
       <T variant="small">{label}</T>
       <T weight="bold">{value}</T>
     </View>
@@ -417,7 +417,7 @@ export default function ScreenTimeScreen({ tab, intent }) {
             <T variant="h2" accessibilityRole="header">Today</T>
             <TodayRing log={log} plan={plan} runKey={runKey} />
             <T
-              style={{ textAlign: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: t.popSoft, overflow: 'hidden' }}
+              style={{ textAlign: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: t.mint, borderWidth: 1.5, borderColor: t.pop, overflow: 'hidden' }}
               aria-live="polite"
             >
               {summaryLine(log, plan)}

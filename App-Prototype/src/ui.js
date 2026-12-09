@@ -365,7 +365,9 @@ export function PopChip({ label, icon }) {
         paddingHorizontal: 12,
         paddingVertical: 5,
         borderRadius: 999,
-        backgroundColor: tint(t.pop, 0.25),
+        backgroundColor: t.mint,
+        borderWidth: 1.5,
+        borderColor: t.pop,
       }}
     >
       {icon && <Icon name={icon} size={14} color={t.text} />}
@@ -424,7 +426,7 @@ export function Progress({ value, height = 8, color }) {
 export function IconBubble({ name, size = 18, tone = 'mint', box = 38 }) {
   const t = useTheme();
   // mint and sage bubbles get teal icons, peach bubbles get the darker orange (4.1:1, fine for icons)
-  const bg = { mint: t.mint, sage: t.sageSoft, peach: t.peachSoft, pop: t.popSoft, white: t.surface }[tone] || t.mint;
+  const bg = { mint: t.mint, sage: t.sageSoft, peach: t.peachSoft, pop: t.pop, white: t.surface }[tone] || t.mint;
   // pop bubbles get pine icons, since the pop colors are too light for icons on a tint
   const fg = tone === 'peach' ? t.orangeText : tone === 'pop' ? t.text : t.primary;
   return (

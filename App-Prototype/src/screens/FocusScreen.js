@@ -120,7 +120,9 @@ function TimerRing({ progress, time, label, breathing, color }) {
           width: disk,
           height: disk,
           borderRadius: disk / 2,
-          backgroundColor: t.popSoft,
+          backgroundColor: t.mint,
+          borderWidth: 3,
+          borderColor: t.pop,
           transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }],
         }}
       />
@@ -249,7 +251,7 @@ function Faces({ people }) {
       {shown.map((p, i) => (
         <View
           key={i}
-          style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? t.mint : t.popSoft }}
+          style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.mint, borderWidth: 1.5, borderColor: t.pop }}
         >
           <Text style={{ fontFamily: FONTS.bold, fontSize: 13, color: t.text }}>{p.me ? 'Y' : p.letter}</Text>
         </View>
