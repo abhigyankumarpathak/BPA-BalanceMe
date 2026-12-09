@@ -246,7 +246,7 @@ function Faces({ people }) {
       {shown.map((p, i) => (
         <View
           key={i}
-          style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? t.sageSoft : t.mint }}
+          style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? t.mint : t.popSoft }}
         >
           <Text style={{ fontFamily: FONTS.bold, fontSize: 13, color: t.text }}>{p.me ? 'Y' : p.letter}</Text>
         </View>

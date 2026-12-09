@@ -255,7 +255,7 @@ function WeekCard({ days, logs, plan, today, runKey }) {
 function Fact({ label, value }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, gap: 2, padding: 12, borderRadius: 14, backgroundColor: t.bg }}>
+    <View style={{ flex: 1, gap: 2, padding: 12, borderRadius: 14, backgroundColor: t.popSoft }}>
       <T variant="small">{label}</T>
       <T weight="bold">{value}</T>
     </View>

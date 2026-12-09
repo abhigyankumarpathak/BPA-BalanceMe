@@ -424,8 +424,9 @@ export function Progress({ value, height = 8, color }) {
 export function IconBubble({ name, size = 18, tone = 'mint', box = 38 }) {
   const t = useTheme();
   // mint and sage bubbles get teal icons, peach bubbles get the darker orange (4.1:1, fine for icons)
-  const bg = { mint: t.mint, sage: t.sageSoft, peach: t.peachSoft }[tone] || t.mint;
-  const fg = tone === 'peach' ? t.orangeText : t.primary;
+  const bg = { mint: t.mint, sage: t.sageSoft, peach: t.peachSoft, pop: t.popSoft, white: t.surface }[tone] || t.mint;
+  // pop bubbles get pine icons, since the pop colors are too light for icons on a tint
+  const fg = tone === 'peach' ? t.orangeText : tone === 'pop' ? t.text : t.primary;
   return (
     <View style={{ width: box, height: box, borderRadius: box * 0.34, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={name} size={size} color={fg} />

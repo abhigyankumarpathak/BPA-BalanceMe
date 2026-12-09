@@ -129,7 +129,7 @@ function IdeaCard({ idea, favorite, onOpen, onFavorite, done }) {
         accessibilityLabel={`${idea.title}, ${idea.minutes} minutes`}
         style={({ focused }) => [{ flex: 1, padding: 14, gap: 10, borderRadius: 18, minHeight: 128 }, focusRing(t, focused)]}
       >
-        <IconBubble name={cat.icon} size={16} box={34} />
+        <IconBubble name={cat.icon} size={16} box={34} tone="pop" />
         <T weight="bold" style={{ fontSize: 14, lineHeight: 19 }}>{idea.title}</T>
         <View style={{ flex: 1 }} />
         <T variant="small">{idea.minutes} min</T>
@@ -171,7 +171,7 @@ function IdeaSheet({ idea, favorite, onClose, onDid, onFavorite, onDelete }) {
       {idea && (
         <>
           <Row>
-            <IconBubble name={cat.icon} />
+            <IconBubble name={cat.icon} tone="pop" />
             <T variant="muted">{cat.label} · {idea.minutes} min</T>
           </Row>
           {error && <ErrorText />}

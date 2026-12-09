@@ -129,9 +129,9 @@ function Tile({ icon, value, label, index, elapsed }) {
   const t = useTheme();
   const p = easeOut((elapsed - index * 60) / 300);
   return (
-    <View style={{ flex: 1, gap: 4, padding: 10, borderRadius: 14, backgroundColor: t.bg, opacity: p, transform: [{ translateY: (1 - p) * 8 }] }}>
+    <View style={{ flex: 1, gap: 4, padding: 10, borderRadius: 14, backgroundColor: t.popSoft, opacity: p, transform: [{ translateY: (1 - p) * 8 }] }}>
       <Row gap={6}>
-        <IconBubble name={icon} size={14} box={26} />
+        <IconBubble name={icon} size={14} box={26} tone="white" />
         <T variant="h2">{value}</T>
       </Row>
       <T variant="small">{label}</T>
