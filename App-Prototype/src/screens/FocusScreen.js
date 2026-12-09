@@ -2,15 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { FOCUS_LENGTHS } from '../../convex/options';
-import { useTheme } from '../state';
+import { FOCUS_LENGTHS, ROOM_STALE_MS } from '../../convex/options';
+import { useOffline, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Loading, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T } from '../ui';
+import { Button, Card, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T, TipLine } from '../ui';
 import { useReduceMotion } from '../motion';
 import { todayKey } from '../dates';
-import { useFocusSessions } from '../data';
+import { useFocusSessions, useRoomMembers, useRoomOverview } from '../data';
 import { fmt } from '../mockData';
-import { BREAK_MS, clock, useFocus, useNow } from '../focus';
+import { BREAK_MS, clock, roomClock, roomName, ROOMS, useFocus, useNow } from '../focus';
 
 const SOUNDS = [
   { value: 'rain', label: 'Rain' },
@@ -170,6 +170,158 @@ function TodayRow() {
   );
 }
 
+// People still checking in (anyone quiet for 90 seconds has left)
+const present = (people, now) => (people || []).filter((p) => p.me || now - p.lastSeen < ROOM_STALE_MS);
+const phaseText = (c) => `${c.phase === 'focus' ? 'Focus' : 'Break'} · ${Math.max(1, Math.ceil(c.leftMs / 60000))} min left`;
+
+// First-letter bubbles for up to 5 people, then "+n"
+function Faces({ people }) {
+  const t = useTheme();
+  const shown = people.slice(0, 5);
+  return (
+    <Row gap={4} aria-hidden>
+      {shown.map((p, i) => (
+        <View
+          key={i}
+          style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? t.sageSoft : t.mint }}
+        >
+          <Text style={{ fontFamily: FONTS.bold, fontSize: 12, color: t.text }}>{p.me ? 'Y' : p.letter}</Text>
+        </View>
+      ))}
+      {people.length > 5 && <T variant="small" weight="semibold">+{people.length - 5}</T>}
+    </Row>
+  );
+}
+
+const JOIN_ERROR = "Couldn't join. Check your connection and try again.";
+
+// The four rooms, all on the same clock, so the phase shows once at the top
+function StudyRooms() {
+  const t = useTheme();
+  const focus = useFocus();
+  const overview = useRoomOverview(focus.room?.key);
+  const [attempt, setAttempt] = useState(0);
+  const offline = useOffline(attempt);
+  const now = useNow(true, 5000);
+  const [joining, setJoining] = useState(null);
+  const [error, setError] = useState(false);
+  const c = roomClock(now);
+
+  const join = async (key) => {
+    setJoining(key);
+    setError(false);
+    try {
+      await focus.joinRoom(key);
+    } catch {
+      setError(true);
+    }
+    setJoining(null);
+  };
+
+  let body;
+  if (offline) {
+    body = (
+      <Card style={{ alignItems: 'center', gap: 12 }}>
+        <IconBubble name="cloud-offline-outline" />
+        <T variant="muted" style={{ textAlign: 'center' }} aria-live="polite">Study rooms need an internet connection.</T>
+        <Button title="Try again" icon="refresh" variant="secondary" small onPress={() => setAttempt((n) => n + 1)} />
+      </Card>
+    );
+  } else if (overview === undefined) {
+    body = <Skeleton height={300} />;
+  } else {
+    body = (
+      <Card>
+        <Row gap={8}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.phase === 'focus' ? t.pop : t.sage }} />
+          <T variant="label">Right now: {phaseText(c)}</T>
+        </Row>
+        {error && <ErrorNote>{JOIN_ERROR}</ErrorNote>}
+        {ROOMS.map((r, i) => {
+          const people = present(overview[r.key], now);
+          const n = people.length;
+          const count = n ? `${n} focusing` : 'No one yet';
+          return (
+            <View key={r.key} style={{ gap: 12 }}>
+              <Divider />
+              <Row>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <T weight="bold">
+                    {r.name} <Text style={{ fontFamily: FONTS.regular, fontSize: 13, color: t.muted }}>· {count}</Text>
+                  </T>
+                  {n > 0 && <Faces people={people} />}
+                </View>
+                <Button
+                  small
+                  variant="secondary"
+                  title={joining === r.key ? 'Joining…' : 'Join'}
+                  disabled={!!joining}
+                  onPress={() => join(r.key)}
+                  label={`${r.name}, ${n} ${n === 1 ? 'person' : 'people'} focusing, ${c.phase}, ${Math.max(1, Math.ceil(c.leftMs / 60000))} minutes left, join`}
+                />
+              </Row>
+            </View>
+          );
+        })}
+        <Divider />
+        <T variant="small">Only your first name shows, and there's no chat.</T>
+      </Card>
+    );
+  }
+
+  return (
+    <View style={{ gap: 12 }}>
+      <SectionHeader title="Study rooms" sub="Focus with other people. Everyone in a room runs on the same clock." />
+      {body}
+    </View>
+  );
+}
+
+// Inside a room: the shared ring, who's here, the sound, and a way out
+function RoomView() {
+  const t = useTheme();
+  const focus = useFocus();
+  const key = focus.room.key;
+  const members = useRoomMembers(key);
+  const now = useNow(true);
+  const c = roomClock(now);
+  const people = present(members, now);
+  const mins = Math.max(1, Math.ceil(c.leftMs / 60000));
+  const label = c.phase === 'focus' ? `Focus, ${minutesText(mins)} left` : `Break, ${minutesText(mins)} until the next focus block`;
+  return (
+    <Card style={{ gap: 20 }}>
+      <View style={{ gap: 2 }}>
+        <T variant="label">Study room</T>
+        <T variant="h2" accessibilityRole="header">{roomName(key)}</T>
+      </View>
+      <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} />
+      <T style={{ textAlign: 'center', marginTop: -4 }} weight="semibold" aria-live="polite">
+        {c.phase === 'focus'
+          ? 'Phone down, eyes on one thing.'
+          : `Break time. The next focus block starts in ${minutesText(mins)}.`}
+      </T>
+      <Group label={members === undefined ? 'In this room' : `In this room (${people.length})`}>
+        {members === undefined ? (
+          <Skeleton height={44} />
+        ) : (
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {people.map((p, i) => (
+              <View
+                key={`${p.name}-${i}`}
+                style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: t.mint, borderWidth: 2, borderColor: p.me ? t.pop : t.mint }}
+              >
+                <T weight="semibold" style={{ fontSize: 14 }}>{p.me ? 'You' : p.name}</T>
+              </View>
+            ))}
+          </Row>
+        )}
+      </Group>
+      <SoundChips />
+      <Button title="Leave room" icon="exit-outline" variant="secondary" onPress={focus.leaveRoom} />
+    </Card>
+  );
+}
+
 export default function FocusScreen({ tab }) {
   const focus = useFocus();
   const { session } = focus;
@@ -216,11 +368,25 @@ export default function FocusScreen({ tab }) {
     </Card>
   );
 
+  // In a study room, the room takes the timer's place until you leave
+  if (focus.room) {
+    return (
+      <Screen>
+        <ScreenIntro title={tab.title} desc={tab.desc} />
+        <RoomView />
+        <TodayRow />
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       {session.phase === 'break' ? <BreakCard /> : timer}
       <TodayRow />
+      {/* Rooms are for when you're not already in a session of your own */}
+      {session.phase === 'idle' && <StudyRooms />}
+      <TipLine id={tab.key}>{tab.tip}</TipLine>
       <EndSheet visible={ending && active} onClose={() => setEnding(false)} />
     </Screen>
   );

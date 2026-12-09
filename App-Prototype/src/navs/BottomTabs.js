@@ -11,7 +11,7 @@ import ReflectionScreen from '../screens/ReflectionScreen';
 import GoalsScreen from '../screens/GoalsScreen';
 import FocusScreen from '../screens/FocusScreen';
 import NudgesScreen from '../screens/NudgesScreen';
-import { clock, useFocus, useNow } from '../focus';
+import { clock, roomClock, roomName, useFocus, useNow } from '../focus';
 
 const SCREENS = {
   'screen-time': ScreenTimeScreen,
@@ -26,15 +26,24 @@ function FocusPill({ onPress }) {
   const t = useTheme();
   const focus = useFocus();
   const { phase } = focus.session;
-  const now = useNow(phase === 'running');
-  if (phase !== 'running' && phase !== 'paused') return null;
-  const left = clock(focus.leftMs(now));
+  const now = useNow(phase === 'running' || !!focus.room);
+  let text;
+  let spokenText;
+  if (focus.room) {
+    // In a study room: the room's own clock
+    const c = roomClock(now);
+    text = `${roomName(focus.room.key)} · ${c.phase === 'focus' ? 'Focus' : 'Break'} · ${clock(c.leftMs)}`;
+    spokenText = `${roomName(focus.room.key)}, ${c.phase}, ${Math.ceil(c.leftMs / 60000)} minutes left. Go to Focus.`;
+  } else if (phase === 'running' || phase === 'paused') {
+    text = `${phase === 'paused' ? 'Paused' : 'Focusing'} · ${clock(focus.leftMs(now))} left`;
+    spokenText = `${phase === 'paused' ? 'Paused' : 'Focusing'}, ${Math.ceil(focus.leftMs(now) / 60000)} minutes left. Go to Focus.`;
+  } else return null;
   return (
     <View style={{ alignItems: 'center', paddingVertical: 8, backgroundColor: t.bg }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${phase === 'paused' ? 'Paused' : 'Focusing'}, ${Math.ceil(focus.leftMs(now) / 60000)} minutes left. Go to Focus.`}
+        accessibilityLabel={spokenText}
         style={({ focused }) => [
           { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, borderRadius: 999, backgroundColor: t.ink },
           focusRing(t, focused),
@@ -42,7 +51,7 @@ function FocusPill({ onPress }) {
       >
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.pop }} />
         <Text style={{ color: '#ffffff', fontFamily: FONTS.bold, fontSize: 14 }}>
-          {phase === 'paused' ? 'Paused' : 'Focusing'} · {left} left
+          {text}
         </Text>
       </Pressable>
     </View>

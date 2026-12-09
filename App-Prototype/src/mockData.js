@@ -41,6 +41,15 @@ export function spoken(minutes) {
   return parts.join(' ');
 }
 
+// Sample people in the study rooms for the demo. "Someone" is a person who turned off
+// "Show my name in study rooms".
+export const SAMPLE_ROOMS = {
+  homework: ['Maya', 'Leo', 'Priya', 'Someone', 'Sam', 'Someone'],
+  reading: ['Zoe', 'Eli'],
+  essay: ['Ava', 'Noah', 'Someone', 'Someone'],
+  exam: [],
+};
+
 // Jordan's last two weeks, counted back from today: [minutes, busiest time, reasons, mood]
 const SAMPLE_DAYS = [
   [195, 'afternoon', ['Notifications'], null], // today: mood left open so it can be tried out
