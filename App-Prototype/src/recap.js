@@ -149,8 +149,10 @@ export function RecapCard({ today }) {
 
   if (thisWeek === undefined || lastWeek === undefined) return <Skeleton height={420} />;
 
-  // Early in the week there's not much to show yet, so it opens on last week until this week has 3 logged days
-  const which = picked ?? (thisWeek.logs.length >= 3 ? 'this' : 'last');
+  // Early in the week there's not much to show yet, so it opens on last week (if there's anything
+  // there) until this week has 3 logged days
+  const lastEmpty = summarize(lastWeek, plan, 'last').empty;
+  const which = picked ?? (thisWeek.logs.length >= 3 || lastEmpty ? 'this' : 'last');
   const week = which === 'this' ? thisWeek : lastWeek;
   const from = which === 'this' ? thisFrom : lastFrom;
   const days = sevenDays(from);
