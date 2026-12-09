@@ -4,7 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { autoCheck, checkDate, requireUser } from "./lib";
 import { FOCUS_LENGTHS } from "./options";
 
-const sound = v.union(v.literal("rain"), v.literal("forest"), v.literal("lofi"), v.literal("none"));
+const sound = v.union(v.literal("rain"), v.literal("forest"), v.literal("lofi"), v.literal("waves"), v.literal("fireplace"), v.literal("piano"), v.literal("none"));
 const roomKey = v.union(v.literal("homework"), v.literal("reading"), v.literal("essay"), v.literal("exam"));
 
 // Saves a finished or ended-early session. A finished one checks off "Finish a focus session" goals.

@@ -16,6 +16,9 @@ const SOUND_FILES = {
   rain: require('../assets/sounds/rain.mp3'),
   forest: require('../assets/sounds/forest.mp3'),
   lofi: require('../assets/sounds/lofi.m4a'),
+  waves: require('../assets/sounds/waves.m4a'),
+  fireplace: require('../assets/sounds/fireplace.m4a'),
+  piano: require('../assets/sounds/piano.m4a'),
 };
 export const BREAK_MS = 5 * 60000;
 const MINUTE = 60000;
@@ -75,6 +78,9 @@ export function FocusProvider({ children }) {
     rain: useAudioPlayer(SOUND_FILES.rain),
     forest: useAudioPlayer(SOUND_FILES.forest),
     lofi: useAudioPlayer(SOUND_FILES.lofi),
+    waves: useAudioPlayer(SOUND_FILES.waves),
+    fireplace: useAudioPlayer(SOUND_FILES.fireplace),
+    piano: useAudioPlayer(SOUND_FILES.piano),
   };
   const [length, setLength] = useState(25);
   const [sound, setSoundState] = useState('rain');

@@ -77,7 +77,7 @@ export default defineSchema({
     startedAt: v.number(),
     plannedMinutes: v.number(),
     actualMinutes: v.number(),
-    sound: v.union(v.literal("rain"), v.literal("forest"), v.literal("lofi"), v.literal("none")),
+    sound: v.union(v.literal("rain"), v.literal("forest"), v.literal("lofi"), v.literal("waves"), v.literal("fireplace"), v.literal("piano"), v.literal("none")),
     completed: v.boolean(),
     roomKey: v.optional(v.string()),
   }).index("by_user_date", ["userId", "date"]),

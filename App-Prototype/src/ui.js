@@ -201,34 +201,40 @@ export function Chip({ label, selected, onPress, icon, disabled, a11yLabel, bloc
   );
 }
 
-// Pick one from a short list of options, laid out in one even row
-export function Segmented({ options, value, onChange, label }) {
+// Pick one from a short list of options, laid out in one even row.
+// `rows` (a list of option lists) splits a longer list over a few rows in the same control.
+export function Segmented({ options, rows, value, onChange, label }) {
   const t = useTheme();
+  const lines = rows || [options];
   return (
     <View style={{ gap: 8 }}>
       {label ? <T variant="label">{label}</T> : null}
-      <View role="radiogroup" aria-label={label} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 999, backgroundColor: t.mint }}>
-        {options.map((o) => {
-          const on = o.value === value;
-          return (
-            <Pressable
-              key={String(o.value)}
-              onPress={() => onChange(o.value)}
-              accessibilityRole="radio"
-              role="radio"
-              aria-checked={on}
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={o.a11y || o.label}
-              style={({ focused }) => [
-                // grow from the label's own width, so a longer label like "No sound" never gets cut off
-                { flexGrow: 1, flexBasis: 'auto', minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? t.primary : 'transparent' },
-                focusRing(t, focused),
-              ]}
-            >
-              <Text numberOfLines={1} style={{ color: on ? t.onPrimary : t.text, fontFamily: FONTS.semibold, fontSize: 14 }}>{o.label}</Text>
-            </Pressable>
-          );
-        })}
+      <View role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, borderRadius: lines.length > 1 ? 26 : 999, backgroundColor: t.mint }}>
+        {lines.map((line, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: 4 }}>
+            {line.map((o) => {
+              const on = o.value === value;
+              return (
+                <Pressable
+                  key={String(o.value)}
+                  onPress={() => onChange(o.value)}
+                  accessibilityRole="radio"
+                  role="radio"
+                  aria-checked={on}
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={o.a11y || o.label}
+                  style={({ focused }) => [
+                    // grow from the label's own width, so a longer label like "No sound" never gets cut off
+                    { flexGrow: 1, flexBasis: 'auto', minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? t.primary : 'transparent' },
+                    focusRing(t, focused),
+                  ]}
+                >
+                  <Text numberOfLines={1} style={{ color: on ? t.onPrimary : t.text, fontFamily: FONTS.semibold, fontSize: 14 }}>{o.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
       </View>
     </View>
   );

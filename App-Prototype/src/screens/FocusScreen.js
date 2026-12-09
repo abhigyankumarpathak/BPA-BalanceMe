@@ -1,4 +1,4 @@
-// Focus Mode: a timer ring with rain, forest or lo-fi sounds, then a short break
+// Focus Mode: a timer ring with a calm sound (rain, waves, forest, lo-fi, fireplace or piano), then a short break
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -12,11 +12,19 @@ import { useFocusSessions, useRoomMembers, useRoomOverview } from '../data';
 import { fmt } from '../mockData';
 import { BREAK_MS, clock, roomClock, roomName, ROOMS, useFocus, useNow } from '../focus';
 
+// Two rows, so all seven fit on a small phone
 const SOUNDS = [
-  { value: 'rain', label: 'Rain' },
-  { value: 'forest', label: 'Forest' },
-  { value: 'lofi', label: 'Lo-fi' },
-  { value: 'none', label: 'No sound' },
+  [
+    { value: 'rain', label: 'Rain' },
+    { value: 'waves', label: 'Waves' },
+    { value: 'forest', label: 'Forest' },
+    { value: 'lofi', label: 'Lo-fi' },
+  ],
+  [
+    { value: 'fireplace', label: 'Fireplace' },
+    { value: 'piano', label: 'Piano' },
+    { value: 'none', label: 'No sound' },
+  ],
 ];
 const TIPS = [
   'Stand up and stretch.',
@@ -96,7 +104,7 @@ function SoundChips() {
       label="Sound"
       value={focus.sound}
       onChange={focus.setSound}
-      options={SOUNDS.map((s) => ({ value: s.value, label: s.label, a11y: s.value === 'none' ? 'No sound' : `${s.label} sound` }))}
+      rows={SOUNDS.map((row) => row.map((s) => ({ value: s.value, label: s.label, a11y: s.value === 'none' ? 'No sound' : `${s.label} sound` })))}
     />
   );
 }
