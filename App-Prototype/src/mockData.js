@@ -141,16 +141,17 @@ export function makeDemoData() {
   // XP: 680, so Jordan is Level 4 (Steady Stone), 20 XP from Balancer. Today's log already earned
   // its XP (and checked off the screen time goal), so two more things today reach level 5.
   // A log on each of the last 13 days makes a 14-day streak with both rest days left.
-  // Running totals and 9 of 18 badges earned over the last few weeks
+  // Running totals and 10 of 18 badges earned over the last few weeks
   const earned = (key, ago) => ({ key, earnedAt: new Date(`${addDays(today, -ago)}T18:00:00`).getTime() });
   const progress = {
     xp: 680,
-    counts: { mood: 11, log: 14, plan: 9, goal: 20, focus: 7, win: 12, reset: 2, nudge: 3 },
+    counts: { mood: 11, log: 14, plan: 9, goal: 20, focus: 7, win: 12, reset: 2, nudge: 3, friends: 4 },
     badges: [
       earned('firstLog', 20),
       earned('firstMood', 20),
       earned('firstWin', 18),
       earned('streak3', 17),
+      earned('firstFriend', 19),
       earned('firstFocus', 15),
       earned('streak7', 13),
       earned('planWeek', 9),
@@ -172,5 +173,20 @@ export function makeDemoData() {
     { date: addDays(today, -9), at: at(9, '17:40'), kind: 'ground', after: 'better' },
   ];
 
-  return { settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
+  // Jordan's friends. Two of them share their level, and Ava is waiting for an answer.
+  const since = (ago) => at(ago, '15:30');
+  const friends = {
+    code: '7KQ3XP',
+    list: [
+      { id: 'f1', name: 'Leo', since: since(19), level: null },
+      { id: 'f2', name: 'Maya', since: since(19), level: 6 },
+      { id: 'f3', name: 'Priya', since: since(12), level: null },
+      { id: 'f4', name: 'Sam', since: since(8), level: 3 },
+    ],
+    incoming: [{ id: 'r1', name: 'Ava' }],
+    outgoing: [],
+    blocked: [],
+  };
+
+  return { friends, settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
 }

@@ -304,7 +304,7 @@ export function QuietRow({ icon, children }) {
 }
 
 // A quiet row that opens something: icon, a bold lead-in, a muted line and a chevron
-export function LinkRow({ icon, title, children, onPress, label }) {
+export function LinkRow({ icon, title, children, onPress, label, dot }) {
   const t = useTheme();
   return (
     <Pressable
@@ -321,6 +321,7 @@ export function LinkRow({ icon, title, children, onPress, label }) {
         <Text style={{ fontFamily: FONTS.bold, color: t.primary }}>{title}</Text>
         {children ? ` ${children}` : null}
       </Text>
+      {dot && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.pop }} />}
       <Icon name="chevron-forward" size={18} color={t.primary} />
     </Pressable>
   );
@@ -739,7 +740,7 @@ export function Toast({ message, onDone, tone }) {
 }
 
 // `progress` (0 to 1) turns the thin pop ring into an arc for XP toward the next level
-export function Avatar({ size = 34, onPress, progress, label = 'Open profile' }) {
+export function Avatar({ size = 34, onPress, progress, label = 'Open profile', dot }) {
   const t = useTheme();
   const { user } = useApp();
   const initial = (user?.name || '?').trim().charAt(0).toUpperCase();
@@ -782,6 +783,7 @@ export function Avatar({ size = 34, onPress, progress, label = 'Open profile' })
       >
         <Text style={{ color: t.onPrimary, fontFamily: FONTS.head, fontSize: size * 0.44 }}>{initial}</Text>
       </View>
+      {dot && <View style={{ position: 'absolute', right: 0, top: 0, width: 13, height: 13, borderRadius: 7, backgroundColor: t.pop, borderWidth: 2, borderColor: t.bg }} />}
     </View>
   );
   if (!onPress) return body;
@@ -832,7 +834,7 @@ export function Wordmark({ size = 22 }) {
 
 // Header: the brand on the main screens, or a back button and title on inner screens.
 // On the main screens it also has the "Take a minute" heart and the avatar with its XP ring.
-export function Header({ title, left, onProfile, onMinute, xp }) {
+export function Header({ title, left, onProfile, onMinute, xp, dot }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   return (
@@ -860,7 +862,7 @@ export function Header({ title, left, onProfile, onMinute, xp }) {
       {/* On a phone's browser there is no frame around the app, so offer the way back here */}
       {onProfile && Platform.OS === 'web' && width <= 500 && <HeaderButton icon="globe-outline" label="Back to the website" onPress={goToWebsite} />}
       {onMinute && <HeaderButton icon="heart-outline" label="Take a minute" onPress={onMinute} />}
-      {onProfile && <Avatar onPress={onProfile} progress={xp?.progress} label={xp?.label} />}
+      {onProfile && <Avatar onPress={onProfile} progress={xp?.progress} label={xp?.label} dot={dot} />}
     </View>
   );
 }

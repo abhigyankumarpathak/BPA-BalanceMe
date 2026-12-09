@@ -55,7 +55,7 @@ const TERMS = [
 const PRIVACY = [
   'Your screen time, moods and reflections stay private unless you choose to share them.',
   'We never sell your personal data.',
-  'Only your first name is ever shown to other people, and you can hide it.',
+  'Friends only see your first name, plus your level if you turn that on. You can hide your name in study rooms.',
   'You can download or delete your data at any time.',
 ];
 

@@ -49,6 +49,7 @@ const fields = {
   stoneStyle: v.optional(v.string()),
   roomBackdrop: v.optional(v.string()),
   showXp: v.optional(v.boolean()),
+  shareLevel: v.optional(v.boolean()),
 };
 
 // Saves only the fields that are passed in
@@ -76,7 +77,6 @@ export const update = mutation({
       .query("settings")
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .unique();
-    // A recap card style opens at a level
     // Recap card styles, stone styles and room backdrops each open at a level
     if (patch.stoneStyle !== undefined && !STONE_STYLES.some((x) => x.key === patch.stoneStyle)) bad("Unknown stone style");
     if (patch.roomBackdrop !== undefined && !ROOM_BACKDROPS.some((x) => x.key === patch.roomBackdrop)) bad("Unknown room backdrop");

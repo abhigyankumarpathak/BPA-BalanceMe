@@ -5,6 +5,9 @@ import {
   badgeName,
   badgesFor,
   BUILT_IN_SWAPS,
+  cleanCode,
+  CODE_LENGTH,
+  CODE_LETTERS,
   FOCUS_EARLY_MINUTES,
   FOCUS_EARLY_XP,
   isOverPlan,
@@ -18,6 +21,7 @@ import {
   xpFor,
 } from '../convex/options';
 import { SAMPLE_ROOMS } from './mockData';
+import { todayKey } from './dates';
 import { online, useApp } from './state';
 import { useCelebrate } from './progress';
 
@@ -477,6 +481,92 @@ export function useRecapWeek(from, to) {
   }
   if (!live) return EMPTY_RECAP;
   return remote === undefined ? undefined : remote || EMPTY_RECAP;
+}
+
+// ---- Friends ----
+
+const noFriends = { code: null, list: [], incoming: [], outgoing: [], blocked: [] };
+
+// { code, list, incoming, outgoing, blocked }. undefined while loading.
+export function useFriends() {
+  const { live, isDemo, demo } = useApp();
+  const args = live ? {} : 'skip';
+  const code = useQuery(api.friends.myCode, args);
+  const list = useQuery(api.friends.list, args);
+  const requests = useQuery(api.friends.requests, args);
+  const blocked = useQuery(api.friends.blocked, args);
+  if (isDemo) return demo.friends;
+  if (!live) return noFriends;
+  if ([code, list, requests, blocked].includes(undefined)) return undefined;
+  return { code, list: list || [], ...(requests || { incoming: [], outgoing: [] }), blocked: blocked || [] };
+}
+
+// How many people are waiting for an answer (for the dots on the avatar and in Profile)
+export function useRequestCount() {
+  const { live, isDemo, demo } = useApp();
+  const requests = useQuery(api.friends.requests, live ? {} : 'skip');
+  return (isDemo ? demo.friends.incoming : requests?.incoming || []).length;
+}
+
+const byName = (a, b) => a.name.localeCompare(b.name);
+const drop = (people, id) => people.filter((p) => p.id !== id);
+
+// Everything you can do with friends. Each one returns a promise that fails when it couldn't save.
+// The demo does the same things in memory.
+export function useFriendActions() {
+  const { isDemo, demoRef, setDemo } = useApp();
+  const makeCode = useMutation(api.friends.makeCode);
+  const newCode = useMutation(api.friends.newCode);
+  const sendRequest = useMutation(api.friends.sendRequest);
+  const respond = useMutation(api.friends.respond);
+  const cancel = useMutation(api.friends.cancel);
+  const remove = useMutation(api.friends.remove);
+  const block = useMutation(api.friends.block);
+  const unblock = useMutation(api.friends.unblock);
+
+  if (isDemo) {
+    const edit = (change) => setDemo((d) => ({ ...d, friends: { ...d.friends, ...change(d.friends) } }));
+    const samples = ['Riley', 'Noah', 'Zoe', 'Eli'];
+    return {
+      makeCode: async () => {},
+      newCode: async () =>
+        edit(() => ({ code: Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('') })),
+      // Any other code finds one of the sample people
+      sendRequest: async (code) => {
+        const f = demoRef.current.friends;
+        if (cleanCode(code) === f.code) return { result: 'own' };
+        const known = [...f.list, ...f.outgoing, ...f.blocked].map((p) => p.name);
+        const name = samples.find((n) => !known.includes(n));
+        if (!name) return { result: 'notFound' };
+        edit((x) => ({ outgoing: [{ id: `o-${name}`, name }, ...x.outgoing] }));
+        return { result: 'sent', name };
+      },
+      respond: async (id, answer) => {
+        const person = demoRef.current.friends.incoming.find((p) => p.id === id);
+        if (!person) return { result: 'gone' };
+        edit((x) => ({
+          incoming: drop(x.incoming, id),
+          list: answer === 'accept' ? [...x.list, { ...person, since: Date.now(), level: null }].sort(byName) : x.list,
+          blocked: answer === 'block' ? [...x.blocked, person] : x.blocked,
+        }));
+        return { result: answer === 'accept' ? 'accepted' : 'done', badges: [] };
+      },
+      cancel: async (id) => edit((x) => ({ outgoing: drop(x.outgoing, id) })),
+      remove: async (id) => edit((x) => ({ list: drop(x.list, id) })),
+      block: async (id) => edit((x) => ({ list: drop(x.list, id), blocked: [...x.blocked, x.list.find((p) => p.id === id)] })),
+      unblock: async (id) => edit((x) => ({ blocked: drop(x.blocked, id) })),
+    };
+  }
+  return {
+    makeCode: () => online(() => makeCode({})),
+    newCode: () => online(() => newCode({})),
+    sendRequest: (code) => online(() => sendRequest({ code, today: todayKey() })),
+    respond: (requestId, answer) => online(() => respond({ requestId, answer, today: todayKey() })),
+    cancel: (requestId) => online(() => cancel({ requestId })),
+    remove: (friendId) => online(() => remove({ friendId })),
+    block: (friendId) => online(() => block({ friendId })),
+    unblock: (userId) => online(() => unblock({ userId })),
+  };
 }
 
 // ---- Study rooms ----

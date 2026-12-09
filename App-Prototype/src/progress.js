@@ -59,12 +59,18 @@ export const levelProgress = (p) => (p ? Math.max(0, Math.min(1, (p.xp - p.level
 // "+15 XP", or null when nothing was earned or XP is turned off
 export const rewardMessage = (reward, showXp = true) => (showXp && reward?.xp > 0 ? `+${reward.xp} XP` : null);
 
-const RewardContext = createContext({ celebrate: () => {}, showsLevelUp: () => false, levelUp: null, close: () => {}, screen: false, openScreen: () => {}, closeScreen: () => {} });
+const RewardContext = createContext({ celebrate: () => {}, showsLevelUp: () => false, levelUp: null, close: () => {}, screen: null, openScreen: () => {}, closeScreen: () => {} });
 
 // Opens and closes the Progress screen (badges and rewards)
 export const useProgressScreen = () => {
   const { screen, openScreen, closeScreen } = useContext(RewardContext);
-  return { open: screen, show: openScreen, hide: closeScreen };
+  return { open: screen === 'progress', show: () => openScreen('progress'), hide: closeScreen };
+};
+
+// The same for the Friends screen
+export const useFriendsScreen = () => {
+  const { screen, openScreen, closeScreen } = useContext(RewardContext);
+  return { open: screen === 'friends', show: () => openScreen('friends'), hide: closeScreen };
 };
 
 // Called by the save hooks after every action with what it earned
@@ -191,7 +197,7 @@ export function ProgressProvider({ children }) {
   const setup = useMutation(api.progress.setup);
   const started = useRef(false);
   const [levelUp, setLevelUp] = useState(null);
-  const [screen, setScreen] = useState(false);
+  const [screen, setScreen] = useState(null);
   const showXpRef = useRef(showXp);
   showXpRef.current = showXp;
 
@@ -210,8 +216,8 @@ export function ProgressProvider({ children }) {
         if (reward?.levelUp && showXpRef.current) setLevelUp(reward);
       },
       close: () => setLevelUp(null),
-      openScreen: () => setScreen(true),
-      closeScreen: () => setScreen(false),
+      openScreen: (name) => setScreen(name),
+      closeScreen: () => setScreen(null),
     }),
     [],
   );

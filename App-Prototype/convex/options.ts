@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS = {
   stoneStyle: "classic",
   roomBackdrop: "plain",
   showXp: true,
+  shareLevel: false,
 };
 
 // Screen time logs
@@ -279,6 +280,18 @@ export const BUILT_IN_SWAPS: [string, (typeof SWAP_CATEGORIES)[number], number][
 ];
 // Offline wins that add up to this many minutes in a day check off "Spend 30 minutes offline"
 export const OFFLINE_GOAL_MINUTES = 30;
+
+// Friends
+// No 0, 1, I, L or O in codes, since they're easy to mix up
+export const CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const CODE_LENGTH = 6;
+export const MAX_FRIENDS = 50;
+export const MAX_CODE_TRIES = 20;
+export const MAX_REQUESTS_A_DAY = 10;
+export const REQUEST_DAYS = 14;
+// "7kq 3xp" -> "7KQ3XP"
+export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const requestExpired = (createdAt: number, now: number) => now - createdAt > REQUEST_DAYS * 86400000;
 
 // Study rooms: everyone runs on the same clock, 25 minutes of focus then 5 of break,
 // starting on the hour and the half hour

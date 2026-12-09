@@ -16,7 +16,8 @@ import AuthFlow from './src/auth/AuthFlow';
 import ProfileScreen from './src/screens/ProfileScreen';
 import BottomTabs from './src/navs/BottomTabs';
 import { FocusProvider } from './src/focus';
-import { LevelUpHost, ProgressProvider, useProgressScreen } from './src/progress';
+import { LevelUpHost, ProgressProvider, useFriendsScreen, useProgressScreen } from './src/progress';
+import FriendsScreen from './src/screens/FriendsScreen';
 import ProgressScreen from './src/screens/ProgressScreen';
 import { WellbeingProvider, WellbeingScreens } from './src/wellbeing';
 import { NudgeProvider } from './src/nudges';
@@ -25,13 +26,14 @@ const isWeb = Platform.OS === 'web';
 // On the web, ?demo=1 skips the login screens
 const skipLogin = isWeb && !!new URLSearchParams(window.location.search).get('demo');
 
-// Your progress (badges and rewards) opens over everything, like Profile
-function ProgressScreenHost() {
-  const { open, hide } = useProgressScreen();
-  if (!open) return null;
+// Your progress and Friends open over everything, like Profile
+function PanelHost() {
+  const progress = useProgressScreen();
+  const friends = useFriendsScreen();
+  if (!progress.open && !friends.open) return null;
   return (
     <View style={StyleSheet.absoluteFill}>
-      <ProgressScreen onClose={hide} />
+      {progress.open ? <ProgressScreen onClose={progress.hide} /> : <FriendsScreen onClose={friends.hide} />}
     </View>
   );
 }
@@ -55,7 +57,7 @@ function MainApp() {
                   <ProfileScreen onClose={() => setProfile(false)} />
                 </View>
               )}
-              <ProgressScreenHost />
+              <PanelHost />
             </NudgeProvider>
           </FocusProvider>
           <WellbeingScreens />

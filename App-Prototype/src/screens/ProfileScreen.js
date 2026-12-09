@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useTheme } from '../state';
 import { FONTS, POP_COLORS } from '../themes';
 import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, Divider, ErrorNote, focusRing, goToWebsite, Header, HeaderButton, Icon, LinkRow, Row, Screen, Segmented, T, ToggleRow } from '../ui';
-import { useProgress, useProgressScreen } from '../progress';
+import { useFriendsScreen, useProgress, useProgressScreen } from '../progress';
+import { useFriends } from '../data';
 import { useWellbeing } from '../wellbeing';
 import { FOCUS_AREAS, fmt } from '../mockData';
 
@@ -56,12 +57,31 @@ function PopColorPicker({ onPick }) {
   );
 }
 
+// Opens the Friends screen. Says how many friends you have, or that someone is waiting.
+function FriendsRow({ friends, onPress }) {
+  const waiting = friends?.incoming.length || 0;
+  const count = friends?.list.length || 0;
+  const line = waiting
+    ? `${waiting} new request${waiting === 1 ? '' : 's'}`
+    : count
+      ? `${count} friend${count === 1 ? '' : 's'}`
+      : 'Add people you know with a code.';
+  return (
+    <LinkRow icon="people-outline" title="Friends" onPress={onPress} dot={waiting > 0}>
+      {friends ? line : ''}
+    </LinkRow>
+  );
+}
+
 export default function ProfileScreen({ onClose }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { user, settings, updateSettings, signOut } = useApp();
   const progress = useProgress();
   const { openSupport } = useWellbeing();
+  const friends = useFriends();
+  const openFriends = useFriendsScreen().show;
+  const openProgress = useProgressScreen().show;
   const [error, setError] = useState(false);
 
   // Changes show right away; if the save fails they go back and the error shows
@@ -91,6 +111,8 @@ export default function ProfileScreen({ onClose }) {
         </View>
 
         {error && <ErrorNote />}
+
+        <FriendsRow friends={friends} onPress={openFriends} />
 
         <PopColorPicker onPick={(color) => save({ popColor: color })} />
 
@@ -128,10 +150,12 @@ export default function ProfileScreen({ onClose }) {
           <Divider />
           <ToggleRow title="Show my name in study rooms" subtitle="Turn off to show up as Someone" value={settings.showNameInRooms} onValueChange={(v) => save({ showNameInRooms: v })} />
           <Divider />
+          <ToggleRow title="Show my level to friends" subtitle="Friends see your level next to your name" value={!!settings.shareLevel} onValueChange={(v) => save({ shareLevel: v })} />
+          <Divider />
           <ToggleRow title="Reduce motion" subtitle="Fewer animations" value={settings.reduceMotion} onValueChange={(v) => save({ reduceMotion: v })} />
         </Card>
 
-        <LinkRow icon="ribbon-outline" title="Your progress" onPress={useProgressScreen().show}>
+        <LinkRow icon="ribbon-outline" title="Your progress" onPress={openProgress}>
           Badges, rewards and how XP works.
         </LinkRow>
         <LinkRow icon="call-outline" title="Need to talk?" onPress={openSupport}>

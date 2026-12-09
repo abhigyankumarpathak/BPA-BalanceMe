@@ -14,6 +14,7 @@ import NudgesScreen from '../screens/NudgesScreen';
 import { clock, roomClock, roomName, useFocus, useNow } from '../focus';
 import { levelProgress, useProgress, useShowXp } from '../progress';
 import { useWellbeing } from '../wellbeing';
+import { useRequestCount } from '../data';
 
 const SCREENS = {
   'screen-time': ScreenTimeScreen,
@@ -79,11 +80,13 @@ export default function BottomTabs({ onProfile }) {
     showXp && progress
       ? { progress: levelProgress(progress), label: `Open profile. Level ${progress.level}, ${progress.xp} of ${progress.nextXp} XP.` }
       : null;
+  const requests = useRequestCount();
+  const label = (xp?.label || 'Open profile.') + (requests ? ` ${requests} friend request${requests === 1 ? '' : 's'}.` : '');
 
   return (
     <TabsContext.Provider value={{ goTo }}>
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-        <Header onProfile={onProfile} onMinute={() => openMinute()} xp={xp} />
+        <Header onProfile={onProfile} onMinute={() => openMinute()} xp={{ progress: xp?.progress, label }} dot={requests > 0} />
         <Tab key={active} tab={TABS[active]} intent={intent} />
         {TABS[active].key !== 'focus' && <FocusPill onPress={() => goTo('focus')} />}
         <View

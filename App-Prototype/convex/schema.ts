@@ -30,6 +30,8 @@ export default defineSchema({
     bestStone: v.optional(v.number()),
     // Show XP numbers, the avatar ring and level-up sheets (optional so older rows still load)
     showXp: v.optional(v.boolean()),
+    // Friends see your level next to your name (off unless turned on)
+    shareLevel: v.optional(v.boolean()),
     // No longer used (the tip lines were removed). Kept so rows saved before still load.
     dismissedTips: v.optional(v.array(v.string())),
   }).index("by_user", ["userId"]),
@@ -117,6 +119,52 @@ export default defineSchema({
   })
     .index("by_room", ["roomKey"])
     .index("by_user", ["userId"]),
+
+  // Each account's friend code. It's the only way to find someone.
+  friendCodes: defineTable({
+    userId: v.id("users"),
+    code: v.string(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_code", ["code"]),
+
+  // Friend requests waiting for an answer. hidden is true when the receiver had blocked the
+  // sender: the receiver never sees it, and the sender isn't told.
+  friendRequests: defineTable({
+    fromId: v.id("users"),
+    toId: v.id("users"),
+    createdAt: v.number(),
+    hidden: v.boolean(),
+  })
+    .index("by_to", ["toId"])
+    .index("by_from", ["fromId"])
+    .index("by_pair", ["fromId", "toId"]),
+
+  // Two rows per friendship, one for each person
+  friends: defineTable({
+    userId: v.id("users"),
+    friendId: v.id("users"),
+    since: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_pair", ["userId", "friendId"]),
+
+  // userId blocked blockedId
+  blocks: defineTable({
+    userId: v.id("users"),
+    blockedId: v.id("users"),
+    at: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_pair", ["userId", "blockedId"]),
+
+  // Codes tried and requests sent per day, so nobody can guess codes
+  codeTries: defineTable({
+    userId: v.id("users"),
+    date: v.string(),
+    count: v.number(),
+    sent: v.number(),
+  }).index("by_user_date", ["userId", "date"]),
 
   // Badges someone has earned. Each one is only ever added once.
   badges: defineTable({
