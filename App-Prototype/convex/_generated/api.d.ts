@@ -15,6 +15,8 @@ import type * as lib from "../lib.js";
 import type * as moods from "../moods.js";
 import type * as nudges from "../nudges.js";
 import type * as options from "../options.js";
+import type * as recap from "../recap.js";
+import type * as rooms from "../rooms.js";
 import type * as screenLogs from "../screenLogs.js";
 import type * as settings from "../settings.js";
 import type * as swaps from "../swaps.js";
@@ -35,6 +37,8 @@ declare const fullApi: ApiFromModules<{
   moods: typeof moods;
   nudges: typeof nudges;
   options: typeof options;
+  recap: typeof recap;
+  rooms: typeof rooms;
   screenLogs: typeof screenLogs;
   settings: typeof settings;
   swaps: typeof swaps;

@@ -25,6 +25,8 @@ export default defineSchema({
     recapStyle: v.string(),
     // Highest stone reached on the goal stack (optional so rows saved before goals still load)
     bestStone: v.optional(v.number()),
+    // Tabs where the user closed the tip line
+    dismissedTips: v.optional(v.array(v.string())),
   }).index("by_user", ["userId"]),
 
   // One screen time log per user per day
@@ -97,6 +99,17 @@ export default defineSchema({
     minutes: v.number(),
     source: v.union(v.literal("swap"), v.literal("nudge")),
   }).index("by_user_date", ["userId", "date"]),
+
+  // Who is in a study room right now. lastSeen is updated every 30 seconds while someone is in a room.
+  roomPresence: defineTable({
+    userId: v.id("users"),
+    roomKey: v.union(v.literal("homework"), v.literal("reading"), v.literal("essay"), v.literal("exam")),
+    displayName: v.string(),
+    joinedAt: v.number(),
+    lastSeen: v.number(),
+  })
+    .index("by_room", ["roomKey"])
+    .index("by_user", ["userId"]),
 
   // Scroll check-ins and how the user answered them
   nudgeEvents: defineTable({

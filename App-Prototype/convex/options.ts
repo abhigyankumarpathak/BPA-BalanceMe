@@ -7,6 +7,11 @@ export const FOCUS_AREAS = ["Social media", "Sleep", "Focus for school", "Mood",
 export const NUDGE_MINUTES = [15, 20, 30, 45];
 export const BEDTIMES = ["21:00", "22:00", "23:00", "00:00"];
 export const RECAP_STYLES = ["stones", "waves", "sunrise", "dots"];
+// The stone each recap card style needs (stones 2, 4 and 6 unlock the extra styles)
+export const RECAP_STYLE_STONE: Record<string, number> = { stones: 0, waves: 2, sunrise: 4, dots: 6 };
+
+// Tabs whose tip line can be hidden
+export const TIP_KEYS = ["screen-time", "goals", "nudges", "focus", "reflection"];
 
 // Used until someone changes a setting (and for the demo account)
 export const DEFAULT_SETTINGS = {
@@ -24,6 +29,7 @@ export const DEFAULT_SETTINGS = {
   favoriteSwaps: [] as string[],
   recapStyle: "stones",
   bestStone: 0,
+  dismissedTips: [] as string[],
 };
 
 // Screen time logs
@@ -80,6 +86,14 @@ export const BUILT_IN_SWAPS: [string, (typeof SWAP_CATEGORIES)[number], number][
 ];
 // Offline wins that add up to this many minutes in a day check off "Spend 30 minutes offline"
 export const OFFLINE_GOAL_MINUTES = 30;
+
+// Study rooms: everyone runs on the same clock, 25 minutes of focus then 5 of break,
+// starting on the hour and the half hour
+export const ROOM_KEYS = ["homework", "reading", "essay", "exam"] as const;
+export const ROOM_FOCUS_MINUTES = 25;
+export const ROOM_BREAK_MINUTES = 5;
+// Someone who hasn't checked in for this long has left (closed the app without leaving)
+export const ROOM_STALE_MS = 90000;
 
 // Scroll check-ins
 export const NUDGE_KINDS = ["longScroll", "usualTime", "bedtime"] as const;
