@@ -19,6 +19,7 @@ import type * as nudges from "../nudges.js";
 import type * as options from "../options.js";
 import type * as progress from "../progress.js";
 import type * as recap from "../recap.js";
+import type * as reflections from "../reflections.js";
 import type * as resets from "../resets.js";
 import type * as rooms from "../rooms.js";
 import type * as screenLogs from "../screenLogs.js";
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   options: typeof options;
   progress: typeof progress;
   recap: typeof recap;
+  reflections: typeof reflections;
   resets: typeof resets;
   rooms: typeof rooms;
   screenLogs: typeof screenLogs;

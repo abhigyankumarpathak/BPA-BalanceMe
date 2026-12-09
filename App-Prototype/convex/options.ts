@@ -52,6 +52,34 @@ export const MAX_FEELINGS = 2;
 export const RESET_KINDS = ["breathe", "ground", "stretch", "kind"] as const;
 export const RESET_AFTER = ["better", "same", "worse"] as const;
 
+// The weekly question on the recap (pick up to 2)
+export const WEEKLY_HELPERS = ["Sleep", "Friends and family", "Time outside", "Focus sessions", "Less scrolling", "Music", "Something else"];
+export const MAX_HELPERS = 2;
+
+// "What helps you": compares the average mood on days with something against days without it.
+// Rows are days with a check-in. near is null on days with no screen time logged, so those days
+// don't count either way.
+export type HelpDay = { date: string; mood: number; win: boolean; focus: boolean; reset: boolean; near: boolean | null };
+export const HELP_DAYS = 28;
+export const HELP_MIN_CHECKINS = 7;
+const HELP_MIN_SIDE = 3;
+const HELP_MIN_GAP = 0.5;
+export function whatHelps(days: HelpDay[]) {
+  if (days.length < HELP_MIN_CHECKINS) return { state: "early" as const };
+  const average = (list: HelpDay[]) => list.reduce((sum, d) => sum + d.mood, 0) / list.length;
+  let best: { key: "win" | "focus" | "near" | "reset"; withIt: number; without: number; gap: number } | null = null;
+  for (const key of ["win", "focus", "near", "reset"] as const) {
+    const yes = days.filter((d) => d[key] === true);
+    const no = days.filter((d) => d[key] === false);
+    if (yes.length < HELP_MIN_SIDE || no.length < HELP_MIN_SIDE) continue;
+    const withIt = average(yes);
+    const without = average(no);
+    const gap = withIt - without;
+    if (gap >= HELP_MIN_GAP && (!best || gap > best.gap)) best = { key, withIt, without, gap };
+  }
+  return best ? { state: "found" as const, ...best } : { state: "none" as const };
+}
+
 // Within 5 minutes of the plan counts as on plan
 export const isOverPlan = (minutes: number, plan: number) => minutes - plan > 5;
 

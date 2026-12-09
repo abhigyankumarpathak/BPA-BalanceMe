@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { isOverPlan, RECAP_STYLE_LEVEL, RECAP_STYLES } from '../convex/options';
+import { isOverPlan, MAX_HELPERS, RECAP_STYLE_LEVEL, RECAP_STYLES, WEEKLY_HELPERS } from '../convex/options';
 import { useApp, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
-import { Button, Card, ErrorNote, focusRing, Header, HeaderButton, Icon, IconBubble, PlanLegend, Portal, Row, Segmented, Skeleton, T, trapTab, Wordmark } from './ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, focusRing, Header, HeaderButton, Icon, IconBubble, PlanLegend, Portal, Row, Segmented, Skeleton, T, TextButton, trapTab, Wordmark } from './ui';
 import { easeOut, useElapsed } from './motion';
 import { addDays, dayShort, fromKey, sevenDays, weekStart } from './dates';
-import { useRecapWeek } from './data';
-import { useProgress } from './progress';
+import { useRecapWeek, useSaveWeeklyAnswer, useWeeklyAnswer } from './data';
+import { rewardMessage, useProgress, useShowXp } from './progress';
 import { LevelStack } from './stack';
 import { fmt, MOODS } from './mockData';
 
@@ -139,6 +139,66 @@ function Tile({ icon, value, label, index, elapsed }) {
   );
 }
 
+// "What helped most this week?" Pick 1 or 2. It earns XP once a week and can be changed later.
+function WeeklyQuestion({ from, which }) {
+  const answer = useWeeklyAnswer(from);
+  const save = useSaveWeeklyAnswer();
+  const showXp = useShowXp();
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [xp, setXp] = useState(null);
+  if (answer === undefined) return <Skeleton height={60} />;
+
+  if (answer.length && !editing)
+    return (
+      <View>
+        <Row>
+          <T style={{ flex: 1 }} aria-live="polite">You said: {answer.join(', ')}.</T>
+          <TextButton
+            title="Change"
+            label="Change what helped"
+            onPress={() => {
+              setPicked(answer);
+              setXp(null);
+              setEditing(true);
+            }}
+          />
+        </Row>
+        {xp && <T variant="small">{xp}</T>}
+      </View>
+    );
+
+  const toggle = (h) => {
+    if (picked.includes(h)) setPicked(picked.filter((x) => x !== h));
+    else if (picked.length < MAX_HELPERS) setPicked([...picked, h]);
+  };
+  const submit = async () => {
+    setBusy(true);
+    setError(false);
+    try {
+      setXp(rewardMessage(await save(from, picked), showXp));
+      setEditing(false);
+    } catch {
+      setError(true);
+    }
+    setBusy(false);
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <T variant="label">What helped most {which === 'this' ? 'this' : 'last'} week? Pick up to {MAX_HELPERS}.</T>
+      <ChipRow>
+        {WEEKLY_HELPERS.map((h) => (
+          <Chip key={h} label={h} selected={picked.includes(h)} onPress={() => toggle(h)} />
+        ))}
+      </ChipRow>
+      {error && <ErrorText />}
+      {picked.length > 0 && <Button title={busy ? 'Saving…' : 'Save'} disabled={busy} onPress={submit} />}
+    </View>
+  );
+}
+
 export function RecapCard({ today }) {
   const t = useTheme();
   const { settings } = useApp();
@@ -197,6 +257,8 @@ export function RecapCard({ today }) {
           </Row>
           <T aria-live="polite">{sum.sentences.join(' ')}</T>
           <Button title="Make a share card" icon="image-outline" variant="secondary" onPress={() => setSharing(true)} />
+          <Divider />
+          <WeeklyQuestion key={from} from={from} which={which} />
         </>
       )}
       {sharing && (

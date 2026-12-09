@@ -490,6 +490,58 @@ export function useRecapWeek(from, to) {
   return remote === undefined ? undefined : remote || EMPTY_RECAP;
 }
 
+// One row for each day with a check-in, for "What helps you" (see whatHelps in convex/options.ts).
+// undefined while loading.
+export function useHelpDays(from, to) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.recap.helps, live ? { from, to } : 'skip');
+  if (isDemo) {
+    return inRange(Object.values(demo.moods), from, to).map(({ date, mood }) => {
+      const log = demo.screenLogs[date];
+      return {
+        date,
+        mood,
+        win: demo.offlineWins.some((w) => w.date === date),
+        focus: demo.focusSessions.some((s) => s.date === date && s.completed),
+        reset: demo.resets.some((r) => r.date === date),
+        near: log ? !isOverPlan(log.minutes, demo.settings.dailyGoalMinutes) : null,
+      };
+    });
+  }
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+// What someone said helped that week (a list, empty until answered). undefined while loading.
+export function useWeeklyAnswer(weekStart) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.reflections.get, live ? { weekStart } : 'skip');
+  if (isDemo) return demo.weekly[weekStart] || [];
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+export function useSaveWeeklyAnswer() {
+  const { isDemo, setDemo } = useApp();
+  const rewarded = useRewarded();
+  const celebrate = useCelebrate();
+  const answer = useMutation(api.reflections.answer);
+  return async (weekStart, helped) => {
+    const date = todayKey();
+    if (isDemo) {
+      let result = null;
+      setDemo((d) => {
+        let next = { ...d, weekly: { ...d.weekly, [weekStart]: helped } };
+        [next, result] = demoAward(next, [{ source: 'weekly', refKey: `weekly:${weekStart}`, date }]);
+        return next;
+      });
+      celebrate(result);
+      return result;
+    }
+    return rewarded(() => answer({ weekStart, helped, date }));
+  };
+}
+
 // ---- Friends ----
 
 const noFriends = { code: null, list: [], incoming: [], outgoing: [], blocked: [] };

@@ -7,7 +7,7 @@ import { FONTS, POP_COLORS } from '../themes';
 import { Avatar, Button, Card, Chip, ChipRow, Disclaimer, Divider, ErrorNote, focusRing, goToWebsite, Header, HeaderButton, Icon, LinkRow, Row, Screen, Segmented, T, ToggleRow } from '../ui';
 import { useFriendsScreen, useProgress, useProgressScreen } from '../progress';
 import { useFriends } from '../data';
-import { useWellbeing } from '../wellbeing';
+import { SupportRow } from '../wellbeing';
 import { FOCUS_AREAS, fmt } from '../mockData';
 
 const LIMITS = [120, 180, 210, 240, 300];
@@ -78,7 +78,6 @@ export default function ProfileScreen({ onClose }) {
   const insets = useSafeAreaInsets();
   const { user, settings, updateSettings, signOut } = useApp();
   const progress = useProgress();
-  const { openSupport } = useWellbeing();
   const friends = useFriends();
   const openFriends = useFriendsScreen().show;
   const openProgress = useProgressScreen().show;
@@ -113,6 +112,7 @@ export default function ProfileScreen({ onClose }) {
         {error && <ErrorNote />}
 
         <FriendsRow friends={friends} onPress={openFriends} />
+        <SupportRow />
 
         <PopColorPicker onPick={(color) => save({ popColor: color })} />
 
@@ -155,9 +155,6 @@ export default function ProfileScreen({ onClose }) {
 
         <LinkRow icon="ribbon-outline" title="Your progress" onPress={openProgress}>
           Badges, rewards and how XP works.
-        </LinkRow>
-        <LinkRow icon="call-outline" title="Need to talk?" onPress={openSupport}>
-          Free, private support, 24/7.
         </LinkRow>
         <Disclaimer />
         <Button title="Sign out" variant="secondary" icon="log-out-outline" onPress={signOut} />

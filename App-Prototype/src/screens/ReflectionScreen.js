@@ -1,18 +1,18 @@
 // Reflection & Insights: how you're really doing. A daily mood check-in with what's going on and
 // one small thing to try, a gentle card after a run of rough days, the last 7 days of moods,
-// the weekly recap and a way to find support.
+// what seems to help, the weekly recap and a way to find support.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { FEELINGS, MAX_FEELINGS, MAX_NOTE } from '../../convex/options';
+import { FEELINGS, HELP_DAYS, MAX_FEELINGS, MAX_NOTE, whatHelps } from '../../convex/options';
 import { SLOW_SAVE, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, ErrorText, Field, focusRing, Icon, LinkRow, Loading, MoodPicker, Row, Screen, ScreenIntro, T, TextButton } from '../ui';
+import { Button, Card, Chip, ChipRow, ErrorText, Field, focusRing, Icon, Loading, MoodPicker, Row, Screen, ScreenIntro, Skeleton, T, TextButton } from '../ui';
 import { rewardMessage, useShowXp } from '../progress';
-import { SupportCard, useWellbeing } from '../wellbeing';
+import { SupportCard, SupportRow, useWellbeing } from '../wellbeing';
 import { useTabs } from '.';
 import { RecapCard } from '../recap';
 import { addDays, dayName, dayShort, lastSevenDays, todayKey } from '../dates';
-import { useMoods, useSaveMood } from '../data';
+import { useHelpDays, useMoods, useSaveMood } from '../data';
 import { MOOD_REPLIES, MOODS } from '../mockData';
 
 const moodOf = (value) => MOODS.find((m) => m.value === value);
@@ -265,11 +265,56 @@ function MoodStrip({ days, moods, today }) {
   );
 }
 
+const HELPS = {
+  win: { line: 'on days you log an offline win', name: 'offline wins' },
+  focus: { line: 'on days you finish a focus session', name: 'focus sessions' },
+  near: { line: 'on days you stay near your screen time plan', name: 'days near your plan' },
+  reset: { line: 'on days you take a minute to reset', name: 'resets' },
+};
+
+// The average mood with or without something, as the closest mood
+function HelpStat({ title, value, label }) {
+  const t = useTheme();
+  const m = moodOf(Math.round(value));
+  return (
+    <View role="img" aria-label={label} style={{ flex: 1, gap: 2, padding: 12, borderRadius: 14, backgroundColor: t.mint, borderLeftWidth: 4, borderColor: t.pop }}>
+      <T variant="small">{title}</T>
+      <T weight="bold">
+        {m.emoji} {m.label}
+      </T>
+    </View>
+  );
+}
+
+// One pattern from the last 4 weeks: what tends to go with your better days
+function HelpsCard({ today }) {
+  const days = useHelpDays(addDays(today, 1 - HELP_DAYS), today);
+  if (days === undefined) return <Skeleton height={170} />;
+  const found = whatHelps(days);
+  const help = HELPS[found.key];
+  return (
+    <Card>
+      <T variant="h2" accessibilityRole="header">What helps you</T>
+      {found.state === 'early' && <T variant="muted">Check in a few more days and we'll show what seems to help you.</T>}
+      {found.state === 'none' && <T variant="muted">No clear pattern yet. That's normal, keep checking in.</T>}
+      {found.state === 'found' && (
+        <>
+          <T>Your mood tends to be a little better {help.line}.</T>
+          <Row gap={10} style={{ alignItems: 'stretch' }}>
+            <HelpStat title="With" value={found.withIt} label={`Average mood with ${help.name}: ${moodOf(Math.round(found.withIt)).label}`} />
+            <HelpStat title="Without" value={found.without} label={`Average mood without ${help.name}: ${moodOf(Math.round(found.without)).label}`} />
+          </Row>
+          <T variant="small">Based on your last 4 weeks. It's a pattern, not a rule.</T>
+        </>
+      )}
+    </Card>
+  );
+}
+
 export default function ReflectionScreen({ tab }) {
   const today = todayKey();
   const days = lastSevenDays(today);
   const moods = useMoods(days[0], today);
-  const { openSupport } = useWellbeing();
   return (
     <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
@@ -279,11 +324,10 @@ export default function ReflectionScreen({ tab }) {
         <>
           <HeavyDaysCard moods={moods} today={today} />
           <CheckInCard today={today} saved={moods[today]} />
+          <SupportRow />
           <MoodStrip days={days} moods={moods} today={today} />
+          <HelpsCard today={today} />
           <RecapCard today={today} />
-          <LinkRow icon="call-outline" title="Need to talk?" onPress={openSupport}>
-            Free, private support, 24/7.
-          </LinkRow>
         </>
       )}
     </Screen>

@@ -190,5 +190,5 @@ export function makeDemoData() {
     { id: 'c2', name: 'Maya', message: 'proud', at: at(3, '19:05'), seen: true },
   ];
 
-  return { friends, rooms, invites, cheers, cheered: [], settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
+  return { friends, rooms, invites, cheers, cheered: [], weekly: {}, settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
 }

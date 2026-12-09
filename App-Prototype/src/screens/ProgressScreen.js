@@ -16,6 +16,7 @@ const XP_ROWS = [
   ['Stay near your plan', 'plan', 'once a day'],
   ['Check off a goal', 'goal', 'up to 3 a day'],
   ['Offline win', 'win', 'up to 4 a day'],
+  ['Answer the weekly question', 'weekly', 'once a week'],
   ["Finish today's three", 'dayBonus', 'once a day'],
 ];
 

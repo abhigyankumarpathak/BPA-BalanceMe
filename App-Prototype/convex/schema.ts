@@ -248,6 +248,15 @@ export default defineSchema({
     .index("by_user_date", ["userId", "date"])
     .index("by_user_ref", ["userId", "refKey"]),
 
+  // The weekly question: what helped most, 1 or 2 from WEEKLY_HELPERS in options.ts.
+  // weekStart is that week's Monday.
+  weeklyReflections: defineTable({
+    userId: v.id("users"),
+    weekStart: v.string(),
+    helped: v.array(v.string()),
+    at: v.number(),
+  }).index("by_user_week", ["userId", "weekStart"]),
+
   // Finished "Take a minute" resets. The kind words someone types are never sent or saved.
   resets: defineTable({
     userId: v.id("users"),

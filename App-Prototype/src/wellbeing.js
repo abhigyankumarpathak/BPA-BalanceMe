@@ -5,7 +5,7 @@ import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './state';
 import { FONTS } from './themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorNote, Field, focusRing, Header, HeaderButton, Icon, IconBubble, LinkRow, Portal, Progress, Row, T, TextButton, trapTab } from './ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, Field, focusRing, Header, HeaderButton, Icon, IconBubble, Portal, Progress, Row, T, TextButton, trapTab } from './ui';
 import { useReduceMotion } from './motion';
 import { useNow } from './focus';
 import { useSaveReset } from './data';
@@ -64,6 +64,30 @@ function FullScreen({ title, label, icon = 'chevron-back', onClose, children }) 
 }
 
 // ---- Need to talk? ----
+
+// The way in, made easy to spot: a mint row with a solid icon, like "Badges and rewards" on Goals
+export function SupportRow() {
+  const t = useTheme();
+  const { openSupport } = useWellbeing();
+  return (
+    <Pressable
+      onPress={openSupport}
+      accessibilityRole="button"
+      aria-label="Need to talk? Free, private support, 24/7."
+      style={({ focused, pressed }) => [
+        { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 16, borderRadius: 20, backgroundColor: t.mint, borderWidth: 1.5, borderColor: t.pop, opacity: pressed ? 0.8 : 1 },
+        focusRing(t, focused),
+      ]}
+    >
+      <IconBubble name="call" tone="pop" size={20} box={44} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontFamily: FONTS.head, fontSize: 18, color: t.text }}>Need to talk?</Text>
+        <T variant="small" style={{ color: t.text }}>Free, private support, 24/7.</T>
+      </View>
+      <Icon name="chevron-forward" size={20} color={t.primary} />
+    </Pressable>
+  );
+}
 
 // Opens the phone's dialer or messages. On a computer this may do nothing, which is fine:
 // every number is written out on the screen too.
@@ -431,7 +455,6 @@ function ResetRow({ reset, onPress }) {
 }
 
 function TakeMinute({ start, onClose }) {
-  const { openSupport } = useWellbeing();
   // step: null (the list), a reset kind, or 'after'
   const [kind, setKind] = useState(start || null);
   const [finished, setFinished] = useState(false);
@@ -458,9 +481,7 @@ function TakeMinute({ start, onClose }) {
           ))}
         </Card>
         <View style={{ flex: 1 }} />
-        <LinkRow icon="call-outline" title="Need to talk?" onPress={openSupport}>
-          Free, private support, 24/7.
-        </LinkRow>
+        <SupportRow />
       </>
     );
   } else if (finished) {
