@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BADGES, badgeName, LEVEL_REWARDS, MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
 import { useTheme } from '../state';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, LinkRow, Loading, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
 import { addDays, dateKey, todayKey, weekStart } from '../dates';
 import { useGoalActions, useGoals } from '../data';
 import { levelProgress, useBadges, useProgress, useProgressScreen, useRewardText, useShowXp } from '../progress';
@@ -45,12 +45,12 @@ function DayItem({ label, done, spokenLabel, onPress }) {
           borderRadius: 16,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: done ? t.primary : 'transparent',
+          backgroundColor: done ? t.pop : 'transparent',
           borderWidth: done ? 0 : 2,
           borderColor: t.switchOff,
         }}
       >
-        {done && <Icon name="checkmark" size={18} color={t.onPrimary} />}
+        {done && <Icon name="checkmark" size={18} color={t.text} />}
       </View>
       <T variant="small" style={{ color: t.text, textAlign: 'center' }}>{label}</T>
     </Pressable>
@@ -71,7 +71,9 @@ function TodayThree({ progress, onStep }) {
       <T variant="label">Today's three</T>
       {three.balanced ? (
         <Row gap={10}>
-          <Icon name="checkmark-circle" size={22} color={useTheme().primary} />
+          <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: useTheme().pop, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="checkmark" size={16} />
+          </View>
           <T style={{ flex: 1 }} aria-live="polite">Day balanced.{showXp ? ' +15 XP' : ''}</T>
         </Row>
       ) : (
@@ -124,11 +126,13 @@ function ProgressLink({ level }) {
       accessibilityRole="button"
       aria-label={`Badges and rewards. ${line}`}
       style={({ focused }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, padding: 12, borderRadius: 16, backgroundColor: t.mint },
+        { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, padding: 12, borderRadius: 16, backgroundColor: t.popSoft },
         focusRing(t, focused),
       ]}
     >
-      <IconBubble name="ribbon" tone="peach" size={20} box={40} />
+      <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: t.pop, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="ribbon" size={20} />
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
         <T weight="bold">Badges and rewards</T>
         <T variant="small" style={{ color: t.text }} aria-live="polite">{line}</T>
@@ -217,7 +221,7 @@ function GoalRow({ goal, onToggle, onEdit, busy }) {
           <T weight="bold">{goal.title}</T>
           {goal.why ? <T variant="small">{goal.why}</T> : null}
         </View>
-        <Progress value={goal.weekCount / goal.daysPerWeek} height={6} color={t.primary} />
+        <Progress value={goal.weekCount / goal.daysPerWeek} height={6} />
         <T variant="small" weight="semibold" style={{ color: t.text }}>
           {met ? 'Done for this week. Anything extra is a bonus.' : `This week: ${goal.weekCount} of ${goal.daysPerWeek} days`}
         </T>

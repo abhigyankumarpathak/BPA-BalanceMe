@@ -7,7 +7,7 @@ import { useAuthActions } from '@convex-dev/auth/react';
 import { api } from '../convex/_generated/api';
 import { DEFAULT_SETTINGS } from '../convex/options';
 import { convex } from './convex';
-import { THEME } from './themes';
+import { THEME, tint } from './themes';
 import { makeDemoData } from './mockData';
 
 export const ThemeContext = createContext(null);
@@ -105,7 +105,7 @@ export function AppProvider({ children, initialUser = null }) {
   };
 
   const pop = settings?.popColor || DEFAULT_SETTINGS.popColor;
-  const theme = useMemo(() => ({ ...THEME, pop }), [pop]);
+  const theme = useMemo(() => ({ ...THEME, pop, popSoft: tint(pop, 0.25) }), [pop]);
 
   const value = {
     user,

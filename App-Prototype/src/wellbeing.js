@@ -211,7 +211,7 @@ function Breathe({ onDone, onStop }) {
       </View>
       {reduce && (
         <View style={{ alignSelf: 'stretch' }}>
-          <Progress value={part} height={6} color={t.primary} />
+          <Progress value={part} height={6} />
         </View>
       )}
       <Row gap={10} style={{ alignSelf: 'stretch' }}>

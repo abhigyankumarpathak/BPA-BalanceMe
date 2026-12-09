@@ -37,13 +37,13 @@ function Badge({ badge, earned, onPress }) {
           borderRadius: 28,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: earned ? t.mint : 'transparent',
+          backgroundColor: earned ? t.popSoft : 'transparent',
           borderWidth: earned ? 0 : 2,
           borderStyle: 'dashed',
           borderColor: t.switchOff,
         }}
       >
-        <Icon name={badge.icon} size={26} color={earned ? t.primary : t.muted} />
+        <Icon name={badge.icon} size={26} color={earned ? t.text : t.muted} />
       </View>
       <T variant="small" style={{ textAlign: 'center', color: earned ? t.text : t.muted }} numberOfLines={2}>
         {badge.name}
