@@ -94,7 +94,7 @@ export function Row({ children, style, gap = 12 }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
-export function Button({ title, onPress, variant = 'primary', icon, iconRight, disabled, style, small }) {
+export function Button({ title, onPress, variant = 'primary', icon, iconRight, disabled, style, small, label }) {
   const t = useTheme();
   const v = {
     primary: { bg: t.primary, fg: t.onPrimary, border: t.primary },
@@ -106,6 +106,7 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, d
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={label}
       aria-disabled={!!disabled}
       style={({ pressed, focused }) => [
         {
@@ -479,6 +480,38 @@ export function ScreenIntro({ title, desc }) {
   );
 }
 
+// One quiet line at the bottom of a tab with something we learned from our survey.
+// Closing it hides it for good (saved to the account, or kept for the visit in the demo).
+export function TipLine({ id, children }) {
+  const t = useTheme();
+  const { settings, updateSettings } = useApp();
+  const [hidden, setHidden] = useState(false);
+  const dismissed = settings?.dismissedTips || [];
+  if (!children || hidden || dismissed.includes(id)) return null;
+  const close = () => {
+    // Hide it right away; if the save fails it stays hidden for now and comes back next time
+    setHidden(true);
+    updateSettings({ dismissedTips: [...dismissed, id] }).catch(() => {});
+  };
+  return (
+    <Row gap={10} style={{ alignItems: 'flex-start', paddingLeft: 4, marginTop: 4 }}>
+      <Icon name="bulb-outline" size={18} color={t.muted} style={{ marginTop: 1 }} />
+      <T variant="small" style={{ flex: 1 }}>{children}</T>
+      <Pressable
+        onPress={close}
+        accessibilityRole="button"
+        accessibilityLabel="Hide this tip"
+        style={({ focused }) => [
+          { width: 44, height: 44, marginTop: -13, marginRight: -8, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+          focusRing(t, focused),
+        ]}
+      >
+        <Icon name="close" size={18} color={t.muted} />
+      </Pressable>
+    </Row>
+  );
+}
+
 // Loading placeholder in the shape of the card that is on its way
 export function Skeleton({ height = 160 }) {
   const t = useTheme();
@@ -558,7 +591,7 @@ export function Portal({ children }) {
 
 // Keeps Tab and Shift+Tab cycling inside `box` (web only)
 const FOCUSABLE = 'a[href], button, input, textarea, select, [tabindex]:not([tabindex="-1"])';
-function trapTab(e, box) {
+export function trapTab(e, box) {
   if (!box?.querySelectorAll) return;
   const items = [...box.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.offsetParent !== null);
   if (!items.length) return;

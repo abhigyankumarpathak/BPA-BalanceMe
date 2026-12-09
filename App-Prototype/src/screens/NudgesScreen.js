@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { BEDTIMES, MAX_SWAP_TITLE, NUDGE_MINUTES, SWAP_MINUTES } from '../../convex/options';
 import { useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, TipLine, Toast, ToggleRow } from '../ui';
 import { useReduceMotion } from '../motion';
 import { addDays, dayShort, fromKey, todayKey, weekStart } from '../dates';
 import { stoneMessage, useAddWin, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
@@ -434,6 +434,7 @@ export default function NudgesScreen({ tab }) {
       </Card>
       <SettingsCard />
       <SwapIdeas onToast={setToast} />
+      <TipLine id={tab.key}>{tab.tip}</TipLine>
       <Toast message={toast?.text ?? toast} tone={toast?.tone} onDone={() => setToast(null)} />
     </Screen>
   );

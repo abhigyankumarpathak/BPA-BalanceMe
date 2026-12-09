@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS, MILESTONES, stonesFor } from '../../convex/options';
 import { useTheme } from '../state';
 import { BRAND, FONTS } from '../themes';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, TipLine, Toast } from '../ui';
 import { useReduceMotion } from '../motion';
 import { addDays, todayKey, weekStart } from '../dates';
 import { stoneMessage, useGoalActions, useGoals, useStack } from '../data';
@@ -114,7 +114,11 @@ function StackCard({ stack }) {
           )}
         </View>
         <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ fontFamily: FONTS.head, fontSize: 28, color: t.text }}>{plural(total, 'check-in')}</Text>
+          {/* Big number, smaller word, so it stays on one line on small phones */}
+          <Text style={{ fontFamily: FONTS.head, fontSize: 40, lineHeight: 44, color: t.text, letterSpacing: -0.5 }}>
+            {total}
+            <Text style={{ fontSize: 18, letterSpacing: 0 }}> {total === 1 ? 'check-in' : 'check-ins'}</Text>
+          </Text>
           <T variant="muted">
             {done
               ? "You've stacked every stone. Legend."
@@ -352,6 +356,7 @@ export default function GoalsScreen({ tab }) {
           </Card>
         </>
       )}
+      <TipLine id={tab.key}>{tab.tip}</TipLine>
       <GoalSheet
         key={sheetKey}
         visible={!!sheet}

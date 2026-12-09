@@ -5,7 +5,7 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { MAX_LOG_MINUTES, TRIGGERS } from '../../convex/options';
 import { SLOW_SAVE, useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, Toast } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, TipLine, Toast } from '../ui';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { stoneMessage, useSaveScreenLog, useScreenLogs } from '../data';
@@ -428,6 +428,7 @@ export default function ScreenTimeScreen({ tab }) {
           <WeekCard days={days} logs={logs} plan={plan} today={today} runKey={runKey} />
         </>
       )}
+      <TipLine id={tab.key}>{tab.tip}</TipLine>
       <LogSheet
         key={sheetKey}
         visible={sheet}
