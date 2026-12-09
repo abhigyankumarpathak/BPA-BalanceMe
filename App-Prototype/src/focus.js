@@ -8,9 +8,9 @@ import { useMutation } from 'convex/react';
 import { api } from '../convex/_generated/api';
 import { ROOM_BREAK_MINUTES, ROOM_FOCUS_MINUTES } from '../convex/options';
 import { dateKey } from './dates';
-import { useSaveFocusSession } from './data';
+import { useRoomActions, useSaveFocusSession } from './data';
 import { rewardMessage, useRewardText, useShowXp } from './progress';
-import { online, useApp } from './state';
+import { useApp } from './state';
 import { Toast } from './ui';
 
 const SOUND_FILES = {
@@ -73,8 +73,8 @@ export function FocusProvider({ children }) {
   const save = useSaveFocusSession();
   const rewardText = useRewardText();
   const showXp = useShowXp();
-  const { live, settings } = useApp();
-  const joinRemote = useMutation(api.rooms.join);
+  const { live } = useApp();
+  const roomActions = useRoomActions();
   const heartbeatRemote = useMutation(api.rooms.heartbeat);
   const leaveRemote = useMutation(api.rooms.leave);
   const players = {
@@ -92,7 +92,7 @@ export function FocusProvider({ children }) {
   const [toast, setToast] = useState(null);
   const latest = useRef(session);
   latest.current = session;
-  // The study room you're in: { key, joinedAt }, or null
+  // The study room you're in: { id, key, mine, joinedAt }, or null. key is its name ('essay').
   const [room, setRoom] = useState(null);
   const roomRef = useRef(room);
   roomRef.current = room;
@@ -128,7 +128,7 @@ export function FocusProvider({ children }) {
         completed,
       };
       if (s.roomKey) row.roomKey = s.roomKey;
-      const reward = await save(row);
+      const reward = await save(row, s.withFriend);
       const mins = `${actualMinutes} minute${actualMinutes === 1 ? '' : 's'}`;
       if (s.roomKey && completed) setToast(rewardText(`Nice work! ${mins} of focus. Time for a break.`, reward));
       else if (!completed) setToast(rewardText('Session saved.', reward));
@@ -174,7 +174,7 @@ export function FocusProvider({ children }) {
     const from = Math.max(r.joinedAt, c.blockStart);
     const mins = Math.min(ROOM_FOCUS_MINUTES, Math.round((until - from) / MINUTE));
     const finished = completed && mins >= ROOM_MIN_FINISH;
-    if (mins >= 1) record({ startedAt: from, minutes: ROOM_FOCUS_MINUTES, sound: soundRef.current, roomKey: r.key }, mins, finished);
+    if (mins >= 1) record({ startedAt: from, minutes: ROOM_FOCUS_MINUTES, sound: soundRef.current, roomKey: r.key, withFriend: !r.mine }, mins, finished);
   };
 
   // At each switch between focus and break: save the block that just ended, and start or stop the sound
@@ -199,19 +199,36 @@ export function FocusProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room]);
 
-  // Tell the backend you're still in the room every 30 seconds, and right away when the
-  // name setting changes. If the room dropped you (say, after a while offline), join again.
+  const exitRoom = () => {
+    const r = roomRef.current;
+    if (!r) return;
+    const c = roomClock();
+    if (c.phase === 'focus') saveRoomBlock(r, c, Date.now(), false);
+    stopSound();
+    roomRef.current = null;
+    setRoom(null);
+  };
+
+  // Tell the backend you're still in the room every 30 seconds. If it dropped you (say, after a
+  // while offline), join again, or come out if the room is over.
   useEffect(() => {
     if (!room || !live) return undefined;
     const beat = () =>
       heartbeatRemote()
-        .then((still) => !still && roomRef.current && joinRemote({ roomKey: roomRef.current.key }))
+        .then(async (still) => {
+          const r = roomRef.current;
+          if (still || !r) return;
+          const { result } = await roomActions.join(r.id);
+          if (result !== 'ended' || roomRef.current?.id !== r.id) return;
+          exitRoom();
+          setToast('That room ended.');
+        })
         .catch(() => {});
     beat();
     const id = setInterval(beat, 30000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room, live, settings?.showNameInRooms]);
+  }, [room, live]);
 
   // The room only lives in memory, so after a reload or a closed app you're not in one anymore.
   // Clear any row the backend still has for you, so nobody (you included) sees you in a room.
@@ -228,6 +245,11 @@ export function FocusProvider({ children }) {
     },
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  const enterRoom = (r) => {
+    setRoom({ ...r, joinedAt: Date.now() });
+    if (roomClock().phase === 'focus' && soundRef.current !== 'none') playSound(soundRef.current);
+  };
 
   const elapsedMs = (s, now = Date.now()) => {
     if (s.phase === 'running') return s.minutes * MINUTE - Math.max(0, s.endAt - now);
@@ -252,19 +274,20 @@ export function FocusProvider({ children }) {
       else playSound(name);
     },
     room,
-    // Joins a study room. Signed-in accounts tell the backend first, so this throws when offline.
-    joinRoom: async (key) => {
-      if (live) await online(() => joinRemote({ roomKey: key }));
-      setRoom({ key, joinedAt: Date.now() });
-      if (roomClock().phase === 'focus' && sound !== 'none') playSound(sound);
+    // Joins a friend's study room. Returns false if it already ended, and throws when offline.
+    joinRoom: async ({ id, name, mine = false }) => {
+      const { result } = await roomActions.join(id);
+      if (result === 'ended') return false;
+      enterRoom({ id, key: name, mine });
+      return true;
+    },
+    // Starts your own room and goes in
+    startRoom: async (name, invite) => {
+      const { roomId } = await roomActions.start(name, invite);
+      enterRoom({ id: roomId, key: name, mine: true });
     },
     leaveRoom: () => {
-      const r = roomRef.current;
-      if (!r) return;
-      const c = roomClock();
-      if (c.phase === 'focus') saveRoomBlock(r, c, Date.now(), false);
-      stopSound();
-      setRoom(null);
+      exitRoom();
       if (live) leaveRemote().catch(() => {});
     },
     start,

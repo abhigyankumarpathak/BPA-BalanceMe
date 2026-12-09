@@ -41,15 +41,6 @@ export function spoken(minutes) {
   return parts.join(' ');
 }
 
-// Sample people in the study rooms for the demo. "Someone" is a person who turned off
-// "Show my name in study rooms".
-export const SAMPLE_ROOMS = {
-  homework: ['Maya', 'Leo', 'Priya', 'Someone', 'Sam', 'Someone'],
-  reading: ['Zoe', 'Eli'],
-  essay: ['Ava', 'Noah', 'Someone', 'Someone'],
-  exam: [],
-};
-
 // Jordan's last two weeks, counted back from today: [minutes, busiest time, reasons, mood]
 const SAMPLE_DAYS = [
   [195, 'afternoon', ['Notifications'], null], // today: mood left open so it can be tried out
@@ -178,8 +169,8 @@ export function makeDemoData() {
   const friends = {
     code: '7KQ3XP',
     list: [
-      { id: 'f1', name: 'Leo', since: since(19), level: null },
-      { id: 'f2', name: 'Maya', since: since(19), level: 6 },
+      { id: 'f1', name: 'Leo', since: since(19), level: null, room: { name: 'essay', lastSeen: Infinity } },
+      { id: 'f2', name: 'Maya', since: since(19), level: 6, room: { name: 'essay', lastSeen: Infinity } },
       { id: 'f3', name: 'Priya', since: since(12), level: null },
       { id: 'f4', name: 'Sam', since: since(8), level: 3 },
     ],
@@ -188,5 +179,10 @@ export function makeDemoData() {
     blocked: [],
   };
 
-  return { friends, settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
+  // Maya has a room going with Leo, and invited Jordan
+  const inRoom = (name) => ({ name, lastSeen: Infinity, me: false });
+  const rooms = [{ id: 'maya-room', name: 'essay', host: 'Maya', mine: false, people: [inRoom('Maya'), inRoom('Leo')], invited: [] }];
+  const invites = [{ id: 'i1', roomId: 'maya-room', name: 'essay', from: 'Maya' }];
+
+  return { friends, rooms, invites, settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
 }

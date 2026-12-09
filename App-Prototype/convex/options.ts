@@ -17,7 +17,6 @@ export const DEFAULT_SETTINGS = {
   popColor: "#f2a65a",
   weeklySummary: true,
   reduceMotion: false,
-  showNameInRooms: true,
   nudgeLongScroll: true,
   nudgeAfterMinutes: 30,
   nudgeUsualTimes: false,
@@ -295,9 +294,10 @@ export const requestExpired = (createdAt: number, now: number) => now - createdA
 
 // Study rooms: everyone runs on the same clock, 25 minutes of focus then 5 of break,
 // starting on the hour and the half hour
-export const ROOM_KEYS = ["homework", "reading", "essay", "exam"] as const;
 export const ROOM_FOCUS_MINUTES = 25;
 export const ROOM_BREAK_MINUTES = 5;
+// Invites stop showing after 2 hours
+export const INVITE_MS = 2 * 60 * 60 * 1000;
 // Someone who hasn't checked in for this long has left (closed the app without leaving)
 export const ROOM_STALE_MS = 90000;
 

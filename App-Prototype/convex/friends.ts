@@ -4,31 +4,17 @@ import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
-import { checkBadges, checkDate, getProgressRow, getSettingsRow, requireUser, setupProgress } from "./lib";
+import { blockRow, checkBadges, checkDate, firstName, friendRow, friendsOf, getProgressRow, getSettingsRow, requireUser, setupProgress } from "./lib";
+import { currentRoom, leaveEachOther } from "./rooms";
 import { cleanCode, CODE_LENGTH, CODE_LETTERS, MAX_CODE_TRIES, MAX_FRIENDS, MAX_REQUESTS_A_DAY, requestExpired } from "./options";
 
 type UserId = Id<"users">;
 
-// First name only, 20 letters at most
-async function firstName(ctx: QueryCtx, userId: UserId) {
-  const user = await ctx.db.get(userId);
-  return user?.name?.trim().split(/\s+/)[0]?.slice(0, 20) || "Friend";
-}
-
 const codeRow = (ctx: QueryCtx, userId: UserId) =>
   ctx.db.query("friendCodes").withIndex("by_user", (q) => q.eq("userId", userId)).first();
 
-const friendRow = (ctx: QueryCtx, userId: UserId, friendId: UserId) =>
-  ctx.db.query("friends").withIndex("by_pair", (q) => q.eq("userId", userId).eq("friendId", friendId)).first();
-
-const blockRow = (ctx: QueryCtx, userId: UserId, blockedId: UserId) =>
-  ctx.db.query("blocks").withIndex("by_pair", (q) => q.eq("userId", userId).eq("blockedId", blockedId)).first();
-
 const requestRow = (ctx: QueryCtx, fromId: UserId, toId: UserId) =>
   ctx.db.query("friendRequests").withIndex("by_pair", (q) => q.eq("fromId", fromId).eq("toId", toId)).first();
-
-const friendsOf = (ctx: QueryCtx, userId: UserId) =>
-  ctx.db.query("friends").withIndex("by_user", (q) => q.eq("userId", userId)).take(MAX_FRIENDS);
 
 // A code nobody else has
 async function freshCode(ctx: MutationCtx) {
@@ -46,6 +32,7 @@ async function dropRequests(ctx: MutationCtx, a: UserId, b: UserId) {
 
 async function dropFriendship(ctx: MutationCtx, a: UserId, b: UserId) {
   for (const row of [await friendRow(ctx, a, b), await friendRow(ctx, b, a)]) if (row) await ctx.db.delete(row._id);
+  await leaveEachOther(ctx, a, b);
 }
 
 // Makes two people friends and returns any badges the signed-in one earned.
@@ -205,7 +192,8 @@ export const cancel = mutation({
 
 // ---- Friends ----
 
-// Everyone you're friends with: first name, since when, and their level if they share it
+// Everyone you're friends with: first name, since when, the room they're in (if you could join it),
+// and their level if they share it
 export const list = query({
   args: {},
   handler: async (ctx) => {
@@ -219,6 +207,7 @@ export const list = query({
           id: r.friendId,
           name: await firstName(ctx, r.friendId),
           since: r.since,
+          room: await currentRoom(ctx, userId, r.friendId),
           level: shares ? ((await getProgressRow(ctx, r.friendId))?.level ?? 1) : null,
         };
       }),

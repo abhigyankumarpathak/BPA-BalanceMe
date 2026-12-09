@@ -11,6 +11,7 @@ import {
   levelFor,
   levelName,
   levelStart,
+  MAX_FRIENDS,
   shiftDate,
   streakFrom,
   todayThree,
@@ -29,6 +30,21 @@ export async function requireUser(ctx: QueryCtx) {
 export function checkDate(date: string) {
   if (!isDateKey(date)) throw new Error("Dates must look like YYYY-MM-DD");
 }
+
+// First name only, 20 letters at most. The only thing other people ever see besides a shared level.
+export async function firstName(ctx: QueryCtx, userId: Id<"users">) {
+  const user = await ctx.db.get(userId);
+  return user?.name?.trim().split(/\s+/)[0]?.slice(0, 20) || "Friend";
+}
+
+export const friendRow = (ctx: QueryCtx, userId: Id<"users">, friendId: Id<"users">) =>
+  ctx.db.query("friends").withIndex("by_pair", (q) => q.eq("userId", userId).eq("friendId", friendId)).first();
+
+export const blockRow = (ctx: QueryCtx, userId: Id<"users">, blockedId: Id<"users">) =>
+  ctx.db.query("blocks").withIndex("by_pair", (q) => q.eq("userId", userId).eq("blockedId", blockedId)).first();
+
+export const friendsOf = (ctx: QueryCtx, userId: Id<"users">) =>
+  ctx.db.query("friends").withIndex("by_user", (q) => q.eq("userId", userId)).take(MAX_FRIENDS);
 
 export async function getSettingsRow(ctx: QueryCtx, userId: Id<"users">) {
   return ctx.db

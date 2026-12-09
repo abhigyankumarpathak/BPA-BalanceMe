@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutation, query } from "./_generated/server";
-import { autoCheck, award, checkDate, mergeRewards, requireUser } from "./lib";
+import { autoCheck, award, checkDate, mergeRewards, requireUser, setupProgress } from "./lib";
+import { withFriend } from "./rooms";
 import { FOCUS_EARLY_MINUTES, FOCUS_EARLY_XP, FOCUS_LENGTHS } from "./options";
 
 const sound = v.union(v.literal("rain"), v.literal("forest"), v.literal("lofi"), v.literal("waves"), v.literal("fireplace"), v.literal("piano"), v.literal("none"));
@@ -31,6 +32,11 @@ export const save = mutation({
     if (!args.completed) {
       if (m < FOCUS_EARLY_MINUTES) return { reward: null };
       return { reward: await award(ctx, userId, { source: "focus", refKey, date: args.date, amount: FOCUS_EARLY_XP }) };
+    }
+    // Counts toward the "Study buddy" badge
+    if (args.roomKey && (await withFriend(ctx, userId))) {
+      const progress = await setupProgress(ctx, userId, args.date);
+      await ctx.db.patch(progress._id, { counts: { ...progress.counts, buddyBlocks: (progress.counts.buddyBlocks ?? 0) + 1 } });
     }
     const reward = await award(ctx, userId, { source: "focus", refKey, date: args.date });
     return { reward: mergeRewards(reward, await autoCheck(ctx, userId, "focus", args.date, true)) };

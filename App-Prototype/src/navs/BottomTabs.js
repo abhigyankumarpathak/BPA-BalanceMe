@@ -14,7 +14,7 @@ import NudgesScreen from '../screens/NudgesScreen';
 import { clock, roomClock, roomName, useFocus, useNow } from '../focus';
 import { levelProgress, useProgress, useShowXp } from '../progress';
 import { useWellbeing } from '../wellbeing';
-import { useRequestCount } from '../data';
+import { useInvites, useRequestCount } from '../data';
 
 const SCREENS = {
   'screen-time': ScreenTimeScreen,
@@ -81,7 +81,12 @@ export default function BottomTabs({ onProfile }) {
       ? { progress: levelProgress(progress), label: `Open profile. Level ${progress.level}, ${progress.xp} of ${progress.nextXp} XP.` }
       : null;
   const requests = useRequestCount();
+  // A room invite puts a dot on the Focus tab
+  const inRoom = !!useFocus().room;
+  const invited = useInvites(useNow(true, 15000)).length > 0 && !inRoom;
   const label = (xp?.label || 'Open profile.') + (requests ? ` ${requests} friend request${requests === 1 ? '' : 's'}.` : '');
+
+  const dot = (tab) => tab.key === 'focus' && active !== TABS.indexOf(tab) && invited;
 
   return (
     <TabsContext.Provider value={{ goTo }}>
@@ -108,7 +113,7 @@ export default function BottomTabs({ onProfile }) {
                 onPress={() => setActive(i)}
                 accessibilityRole="tab"
                 aria-selected={on}
-                accessibilityLabel={tab.title}
+                accessibilityLabel={dot(tab) ? `${tab.title}, study room invite` : tab.title}
                 style={({ focused }) => [
                   { flex: 1, alignItems: 'center', gap: 4, minHeight: 56, paddingTop: 8 },
                   focusRing(t, focused),
@@ -117,6 +122,7 @@ export default function BottomTabs({ onProfile }) {
                 {/* Active tab: a soft pill in the user's pop color */}
                 <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: on ? t.mint : 'transparent', borderWidth: 1.5, borderColor: on ? t.pop : 'transparent' }}>
                   <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
+                  {dot(tab) && <View style={{ position: 'absolute', right: 8, top: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: t.pop, borderWidth: 2, borderColor: t.surface }} />}
                 </View>
                 <Text
                   numberOfLines={1}

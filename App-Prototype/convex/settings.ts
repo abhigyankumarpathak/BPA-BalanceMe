@@ -38,7 +38,6 @@ const fields = {
   popColor: v.optional(v.string()),
   weeklySummary: v.optional(v.boolean()),
   reduceMotion: v.optional(v.boolean()),
-  showNameInRooms: v.optional(v.boolean()),
   nudgeLongScroll: v.optional(v.boolean()),
   nudgeAfterMinutes: v.optional(v.number()),
   nudgeUsualTimes: v.optional(v.boolean()),

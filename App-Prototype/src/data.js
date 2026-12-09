@@ -14,13 +14,12 @@ import {
   levelFor,
   levelName,
   OFFLINE_GOAL_MINUTES,
-  ROOM_KEYS,
+  ROOM_STALE_MS,
   streakFrom,
   todayThree,
   weekDays,
   xpFor,
 } from '../convex/options';
-import { SAMPLE_ROOMS } from './mockData';
 import { todayKey } from './dates';
 import { online, useApp } from './state';
 import { useCelebrate } from './progress';
@@ -297,11 +296,16 @@ export function useSaveFocusSession() {
       store.setQuery(api.focus.range, args, [...value, row]);
     }
   });
-  return async (row) => {
+  return async (row, withFriend) => {
     if (isDemo) {
       let result = null;
       setDemo((d) => {
         let next = { ...d, focusSessions: [...d.focusSessions, row] };
+        // Counts toward the "Study buddy" badge, like focus.save does
+        if (withFriend && row.completed) {
+          const counts = next.progress.counts;
+          next.progress = { ...next.progress, counts: { ...counts, buddyBlocks: (counts.buddyBlocks || 0) + 1 } };
+        }
         const refKey = `focus:${row.startedAt}`;
         if (!row.completed) {
           if (row.actualMinutes < FOCUS_EARLY_MINUTES) return next;
@@ -571,29 +575,61 @@ export function useFriendActions() {
 
 // ---- Study rooms ----
 
-// The first letter of everyone in each room: { homework: [{ letter, lastSeen, me }], ... }.
-// The demo uses sample people. undefined while loading.
-export function useRoomOverview(myRoom) {
-  const { live, isDemo } = useApp();
-  const remote = useQuery(api.rooms.overview, live ? {} : 'skip');
-  if (isDemo || !live) {
-    return Object.fromEntries(
-      ROOM_KEYS.map((key) => {
-        const people = SAMPLE_ROOMS[key].map((name) => ({ letter: name.charAt(0), lastSeen: Infinity, me: false }));
-        if (myRoom === key) people.push({ letter: 'Y', lastSeen: Infinity, me: true });
-        return [key, people];
-      }),
-    );
-  }
-  return remote === undefined ? undefined : remote || {};
+// Rooms you can join, as [{ id, name, host, mine, people: [{ name, lastSeen, me }] }]. undefined while loading.
+export function useRooms() {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.rooms.list, live ? {} : 'skip');
+  if (isDemo) return demo.rooms.filter((r) => r.people.length);
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
 }
 
-// Everyone in one room, as [{ name, lastSeen, me }]. undefined while loading.
-export function useRoomMembers(roomKey) {
-  const { live, isDemo } = useApp();
-  const remote = useQuery(api.rooms.members, live && roomKey ? { roomKey } : 'skip');
-  if (isDemo || !live) {
-    return [...(SAMPLE_ROOMS[roomKey] || []).map((name) => ({ name, lastSeen: Infinity, me: false })), { name: 'You', lastSeen: Infinity, me: true }];
+// The room you're in: { host, mine, people, invited }. undefined while loading, null if it's gone.
+export function useRoom(roomId) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.rooms.room, live && roomId ? { roomId } : 'skip');
+  if (isDemo) {
+    const room = demo.rooms.find((r) => r.id === roomId);
+    return room ? { ...room, people: [...room.people, { name: 'You', lastSeen: Infinity, me: true }] } : null;
   }
-  return remote === undefined ? undefined : remote || [];
+  return live ? remote : null;
+}
+
+// Invites to rooms that are still going at `now`: [{ id, roomId, name, from }]
+export function useInvites(now) {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.rooms.invites, live ? {} : 'skip');
+  if (isDemo) return demo.invites;
+  return (live && remote ? remote : []).filter((i) => now - i.lastSeen < ROOM_STALE_MS);
+}
+
+// Starting rooms and inviting people. Each one fails when it couldn't save.
+export function useRoomActions() {
+  const { isDemo, setDemo } = useApp();
+  const startRemote = useMutation(api.rooms.start);
+  const joinRemote = useMutation(api.rooms.join);
+  const inviteRemote = useMutation(api.rooms.invite);
+  const dismissRemote = useMutation(api.rooms.dismissInvite);
+  if (isDemo) {
+    return {
+      start: async (name, invite) => {
+        const id = `mine-${Date.now()}`;
+        setDemo((d) => ({ ...d, rooms: [...d.rooms, { id, name, host: 'Jordan', mine: true, people: [], invited: invite }] }));
+        return { roomId: id };
+      },
+      join: async (roomId) => {
+        setDemo((d) => ({ ...d, invites: d.invites.filter((i) => i.roomId !== roomId) }));
+        return { result: 'joined' };
+      },
+      invite: async (roomId, friendIds) =>
+        setDemo((d) => ({ ...d, rooms: d.rooms.map((r) => (r.id === roomId ? { ...r, invited: [...r.invited, ...friendIds] } : r)) })),
+      dismiss: async (id) => setDemo((d) => ({ ...d, invites: d.invites.filter((i) => i.id !== id) })),
+    };
+  }
+  return {
+    start: (name, invite) => online(() => startRemote({ name, invite })),
+    join: (roomId) => online(() => joinRemote({ roomId })),
+    invite: (roomId, friendIds) => online(() => inviteRemote({ roomId, friendIds })),
+    dismiss: (inviteId) => online(() => dismissRemote({ inviteId })),
+  };
 }

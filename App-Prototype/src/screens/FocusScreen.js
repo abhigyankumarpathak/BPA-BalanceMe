@@ -5,14 +5,14 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { FOCUS_LENGTHS, ROOM_BACKDROPS, ROOM_STALE_MS, styleLevel } from '../../convex/options';
 import { ThemeContext, useApp, useOffline, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T, TextButton } from '../ui';
 import { useReduceMotion } from '../motion';
 import { todayKey } from '../dates';
-import { useFocusSessions, useRoomMembers, useRoomOverview } from '../data';
+import { useFocusSessions, useFriends, useInvites, useRoom, useRoomActions, useRooms } from '../data';
 import { fmt } from '../mockData';
 import { BREAK_MS, clock, roomClock, roomName, ROOMS, useFocus, useNow } from '../focus';
 import { useWellbeing } from '../wellbeing';
-import { useProgress } from '../progress';
+import { useFriendsScreen, useProgress } from '../progress';
 
 // Two rows, so all seven fit on a small phone
 const SOUNDS = [
@@ -240,20 +240,20 @@ function TodayRow() {
 // People still checking in (anyone quiet for 90 seconds has left). Your own row only counts while
 // you're actually in that room, so an old row from a closed app never shows you as still there.
 const present = (people, now, mine) => (people || []).filter((p) => (p.me ? mine : now - p.lastSeen < ROOM_STALE_MS));
-const phaseText = (c) => `${c.phase === 'focus' ? 'Focus' : 'Break'} · ${Math.max(1, Math.ceil(c.leftMs / 60000))} min left`;
+const minsLeft = (c) => Math.max(1, Math.ceil(c.leftMs / 60000));
+const phaseText = (c) => `${c.phase === 'focus' ? 'Focus' : 'Break'} · ${minsLeft(c)} min left`;
 
 // First-letter bubbles for up to 5 people, then "+n"
 function Faces({ people }) {
   const t = useTheme();
-  const shown = people.slice(0, 5);
   return (
     <Row gap={4} aria-hidden>
-      {shown.map((p, i) => (
+      {people.slice(0, 5).map((p, i) => (
         <View
           key={i}
           style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.mint, borderWidth: 1.5, borderColor: t.pop }}
         >
-          <Text style={{ fontFamily: FONTS.bold, fontSize: 13, color: t.text }}>{p.me ? 'Y' : p.letter}</Text>
+          <Text style={{ fontFamily: FONTS.bold, fontSize: 13, color: t.text }}>{p.name.charAt(0).toUpperCase()}</Text>
         </View>
       ))}
       {people.length > 5 && <T variant="small" weight="semibold">+{people.length - 5}</T>}
@@ -262,28 +262,111 @@ function Faces({ people }) {
 }
 
 const JOIN_ERROR = "Couldn't join. Check your connection and try again.";
+const ROOM_PREVIEW = 3;
 
-// The four rooms, all on the same clock, so the phase shows once at the top
+// Friends to invite, as chips. Anyone in `invited` already got one for this room.
+function FriendChips({ friends, picked, onToggle, invited = [] }) {
+  return (
+    <ChipRow>
+      {friends.map((f) => {
+        const done = invited.includes(f.id);
+        return (
+          <Chip
+            key={f.id}
+            label={done ? `${f.name} · Invited` : f.name}
+            icon={picked.includes(f.id) ? 'checkmark' : undefined}
+            selected={picked.includes(f.id)}
+            disabled={done}
+            onPress={() => onToggle(f.id)}
+          />
+        );
+      })}
+    </ChipRow>
+  );
+}
+const toggle = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+
+function StartRoomSheet({ visible, onClose, friends }) {
+  const focus = useFocus();
+  const [name, setName] = useState(ROOMS[0].key);
+  const [picked, setPicked] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const start = async () => {
+    setBusy(true);
+    setError(false);
+    try {
+      await focus.startRoom(name, picked);
+    } catch {
+      setError(true);
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet visible={visible} title="Start a room" onClose={onClose}>
+      <Group label="Pick a name">
+        {ROOMS.map((r) => (
+          <Chip key={r.key} block label={r.name} selected={name === r.key} onPress={() => setName(r.key)} />
+        ))}
+      </Group>
+      <Group label="Invite friends (optional)" hint="All your friends can see your room. Invites just give them a heads-up.">
+        <FriendChips friends={friends} picked={picked} onToggle={(id) => setPicked(toggle(picked, id))} />
+      </Group>
+      {error && <ErrorNote>Couldn't start it. Check your connection and try again.</ErrorNote>}
+      <Button title={busy ? 'Starting…' : 'Start room'} disabled={busy} onPress={start} />
+      <Button title="Cancel" variant="ghost" onPress={onClose} />
+    </Sheet>
+  );
+}
+
+// A friend asked you to join their room
+function InviteCard({ invite, onJoin, onDismiss, joining }) {
+  const t = useTheme();
+  return (
+    <Card style={{ overflow: 'hidden' }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: t.pop }} />
+      <T aria-live="polite">
+        <Text style={{ fontFamily: FONTS.bold }}>{invite.from}</Text> invited you to {roomName(invite.name)}.
+      </T>
+      <Row gap={8}>
+        <Button title={joining ? 'Joining…' : 'Join'} small disabled={joining} label={`Join ${invite.from}'s room`} onPress={onJoin} />
+        <Button title="Not now" variant="ghost" small label={`Not now, ${invite.from}`} onPress={onDismiss} />
+      </Row>
+    </Card>
+  );
+}
+
+// Your friends' rooms, all on the same clock, so the phase shows once at the top
 function StudyRooms() {
   const t = useTheme();
   const focus = useFocus();
-  const overview = useRoomOverview(focus.room?.key);
+  const openFriends = useFriendsScreen().show;
+  const friends = useFriends();
+  const rooms = useRooms();
+  const actions = useRoomActions();
   const [attempt, setAttempt] = useState(0);
   const offline = useOffline(attempt);
   const now = useNow(true, 5000);
+  const invites = useInvites(now);
   const [joining, setJoining] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const [all, setAll] = useState(false);
   const c = roomClock(now);
 
-  const join = async (key) => {
-    setJoining(key);
-    setError(false);
+  const join = async (room) => {
+    setJoining(room.id);
+    setError(null);
     try {
-      await focus.joinRoom(key);
+      if (!(await focus.joinRoom(room))) setError('That room just ended. Start your own?');
     } catch {
-      setError(true);
+      setError(JOIN_ERROR);
     }
     setJoining(null);
+  };
+  const dismiss = (invite) => {
+    setError(null);
+    actions.dismiss(invite.id).catch(() => setError("Couldn't save. Check your connection and try again."));
   };
 
   let body;
@@ -295,53 +378,101 @@ function StudyRooms() {
         <Button title="Try again" icon="refresh" variant="secondary" small onPress={() => setAttempt((n) => n + 1)} />
       </Card>
     );
-  } else if (overview === undefined) {
-    body = <Skeleton height={300} />;
-  } else {
+  } else if (rooms === undefined || friends === undefined) {
+    body = <Skeleton height={200} />;
+  } else if (!friends.list.length) {
     body = (
-      <Card>
-        <Row gap={8}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.phase === 'focus' ? t.pop : t.sage }} />
-          <T variant="label">Right now: {phaseText(c)}</T>
-        </Row>
-        {error && <ErrorNote>{JOIN_ERROR}</ErrorNote>}
-        {ROOMS.map((r, i) => {
-          const people = present(overview[r.key], now, focus.room?.key === r.key);
-          const n = people.length;
-          const count = n ? `${n} focusing` : 'No one yet';
-          return (
-            <View key={r.key} style={{ gap: 12 }}>
-              <Divider />
-              <Row>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <T weight="bold">
-                    {r.name} <Text style={{ fontFamily: FONTS.regular, fontSize: 13, color: t.muted }}>· {count}</Text>
-                  </T>
-                  {n > 0 && <Faces people={people} />}
-                </View>
-                <Button
-                  small
-                  variant="secondary"
-                  title={joining === r.key ? 'Joining…' : 'Join'}
-                  disabled={!!joining}
-                  onPress={() => join(r.key)}
-                  label={`${r.name}, ${n} ${n === 1 ? 'person' : 'people'} focusing, ${c.phase}, ${Math.max(1, Math.ceil(c.leftMs / 60000))} minutes left, join`}
-                />
-              </Row>
-            </View>
-          );
-        })}
-        <Divider />
-        <T variant="small">Only your first name shows, and there's no chat.</T>
+      <Card style={{ alignItems: 'center' }}>
+        <IconBubble name="people-outline" tone="pop" size={24} box={52} />
+        <T weight="bold" style={{ textAlign: 'center' }}>Study rooms are just for you and your friends.</T>
+        <T variant="muted" style={{ textAlign: 'center' }}>Add a friend to start one together.</T>
+        <Button title="Add a friend" onPress={openFriends} style={{ alignSelf: 'stretch' }} />
+        {friends.code && <T variant="small">Your friend code: {`${friends.code.slice(0, 3)} ${friends.code.slice(3)}`}</T>}
       </Card>
+    );
+  } else {
+    const open = rooms.map((r) => ({ ...r, people: present(r.people, now, false) })).filter((r) => r.people.length);
+    const shown = all ? open : open.slice(0, ROOM_PREVIEW);
+    body = (
+      <>
+        {error && <ErrorNote>{error}</ErrorNote>}
+        {invites.map((i) => (
+          <InviteCard key={i.id} invite={i} joining={joining === i.roomId} onJoin={() => join({ id: i.roomId, name: i.name })} onDismiss={() => dismiss(i)} />
+        ))}
+        <Card>
+          <Row gap={8}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.phase === 'focus' ? t.pop : t.sage }} />
+            <T variant="label">Right now: {phaseText(c)}</T>
+          </Row>
+          {!open.length && <T variant="muted">None of your friends are in a room right now.</T>}
+          {shown.map((r) => {
+            const n = r.people.length;
+            const whose = r.mine ? 'Your room' : `${r.host}'s room`;
+            return (
+              <View key={r.id} style={{ gap: 12 }}>
+                <Divider />
+                <Row>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <View>
+                      <T weight="bold">{roomName(r.name)}</T>
+                      <T variant="small">{whose} · {n} here</T>
+                    </View>
+                    <Faces people={r.people} />
+                  </View>
+                  <Button
+                    small
+                    variant="secondary"
+                    title={joining === r.id ? 'Joining…' : 'Join'}
+                    disabled={!!joining}
+                    onPress={() => join(r)}
+                    label={`${roomName(r.name)}, ${whose}, ${n} ${n === 1 ? 'person' : 'people'} here, ${c.phase}, ${minutesText(minsLeft(c))} left, join`}
+                  />
+                </Row>
+              </View>
+            );
+          })}
+          {open.length > ROOM_PREVIEW && <TextButton title={all ? 'Show less' : 'See all'} expanded={all} onPress={() => setAll(!all)} />}
+          <Button title="Start a room" icon="add" variant="secondary" onPress={() => setStarting(true)} />
+        </Card>
+        <StartRoomSheet visible={starting} onClose={() => setStarting(false)} friends={friends.list} />
+      </>
     );
   }
 
   return (
     <View style={{ gap: 12 }}>
-      <SectionHeader title="Study rooms" sub="Focus with other people. Everyone in a room runs on the same clock." />
+      <SectionHeader title="Study rooms" sub="Focus with your friends on the same clock." />
       {body}
     </View>
+  );
+}
+
+function InviteSheet({ visible, onClose, roomId, invited }) {
+  const friends = useFriends();
+  const actions = useRoomActions();
+  const [picked, setPicked] = useState([]);
+  const [error, setError] = useState(false);
+  const send = async () => {
+    setError(false);
+    try {
+      await actions.invite(roomId, picked);
+      setPicked([]);
+      onClose();
+    } catch {
+      setError(true);
+    }
+  };
+  return (
+    <Sheet visible={visible} title="Invite friends" onClose={onClose}>
+      {friends?.list.length ? (
+        <FriendChips friends={friends.list} picked={picked} invited={invited} onToggle={(id) => setPicked(toggle(picked, id))} />
+      ) : (
+        <T variant="muted">No friends here yet. Add some from your profile.</T>
+      )}
+      {error && <ErrorNote>Couldn't send it. Check your connection and try again.</ErrorNote>}
+      <Button title={picked.length > 1 ? 'Send invites' : 'Send invite'} disabled={!picked.length} onPress={send} />
+      <Button title="Cancel" variant="ghost" onPress={onClose} />
+    </Sheet>
   );
 }
 
@@ -349,44 +480,53 @@ function StudyRooms() {
 function RoomView() {
   const t = useTheme();
   const focus = useFocus();
-  const key = focus.room.key;
-  const members = useRoomMembers(key);
+  const { id, key, mine } = focus.room;
+  const room = useRoom(id);
+  const [inviting, setInviting] = useState(false);
   const now = useNow(true);
   const c = roomClock(now);
-  const people = present(members, now, true);
-  const mins = Math.max(1, Math.ceil(c.leftMs / 60000));
+  const people = present(room?.people, now, true);
+  const mins = minsLeft(c);
   const label = c.phase === 'focus' ? `Focus, ${minutesText(mins)} left` : `Break, ${minutesText(mins)} until the next focus block`;
   return (
-    <BackdropCard>
-      <View style={{ gap: 2 }}>
-        <T variant="label">Study room</T>
-        <T variant="h2" accessibilityRole="header">{roomName(key)}</T>
-      </View>
-      <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} />
-      <T style={{ textAlign: 'center', marginTop: -4 }} weight="semibold" aria-live="polite">
-        {c.phase === 'focus'
-          ? 'Phone down, eyes on one thing.'
-          : `Break time. The next focus block starts in ${minutesText(mins)}.`}
-      </T>
-      <Group label={members === undefined ? 'In this room' : `In this room (${people.length})`}>
-        {members === undefined ? (
-          <Skeleton height={44} />
-        ) : (
-          <Row gap={8} style={{ flexWrap: 'wrap' }}>
-            {people.map((p, i) => (
-              <View
-                key={`${p.name}-${i}`}
-                style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: t.mint, borderWidth: 2, borderColor: p.me ? t.pop : t.mint }}
-              >
-                <T weight="semibold" style={{ fontSize: 14 }}>{p.me ? 'You' : p.name}</T>
-              </View>
-            ))}
-          </Row>
-        )}
-      </Group>
-      <SoundChips />
-      <Button title="Leave room" icon="exit-outline" variant="secondary" onPress={focus.leaveRoom} />
-    </BackdropCard>
+    <>
+      <BackdropCard>
+        <View style={{ gap: 2 }}>
+          <T variant="label">Study room</T>
+          <T variant="h2" accessibilityRole="header">{roomName(key)}</T>
+          <T variant="small">{mine ? 'Your room' : room ? `Started by ${room.host}` : ' '}</T>
+        </View>
+        <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} />
+        <T style={{ textAlign: 'center', marginTop: -4 }} weight="semibold" aria-live="polite">
+          {c.phase === 'focus'
+            ? 'Phone down, eyes on one thing.'
+            : `Break time. The next focus block starts in ${minutesText(mins)}.`}
+        </T>
+        <Group label={room ? `In this room (${people.length})` : 'In this room'}>
+          {!room ? (
+            <Skeleton height={44} />
+          ) : (
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {people.map((p, i) => (
+                <View
+                  key={`${p.name}-${i}`}
+                  style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: t.mint, borderWidth: 2, borderColor: p.me ? t.pop : t.mint }}
+                >
+                  <T weight="semibold" style={{ fontSize: 14 }}>{p.me ? 'You' : p.name}</T>
+                </View>
+              ))}
+            </Row>
+          )}
+        </Group>
+        <SoundChips />
+        <Row gap={10}>
+          {mine && <Button style={{ flex: 1 }} title="Invite" icon="person-add-outline" label="Invite friends" variant="secondary" onPress={() => setInviting(true)} />}
+          <Button style={{ flex: 1 }} title="Leave" icon="exit-outline" label="Leave room" variant={mine ? 'ghost' : 'secondary'} onPress={focus.leaveRoom} />
+        </Row>
+        <T variant="small">{mine ? 'Only your friends can join.' : room ? `Only ${room.host}'s friends can join.` : ' '} No chat, just the clock.</T>
+      </BackdropCard>
+      {mine && <InviteSheet visible={inviting} onClose={() => setInviting(false)} roomId={id} invited={room?.invited} />}
+    </>
   );
 }
 
@@ -399,9 +539,9 @@ export default function FocusScreen({ tab }) {
 
   const total = (active ? session.minutes : focus.length) * 60000;
   const left = focus.leftMs(now);
-  const minsLeft = Math.ceil(left / 60000);
+  const leftMins = Math.ceil(left / 60000);
   // Read out once a minute, not every second
-  const label = active ? `${minutesText(minsLeft)} left${session.phase === 'paused' ? ', paused' : ''}` : `${focus.length} minute session`;
+  const label = active ? `${minutesText(leftMins)} left${session.phase === 'paused' ? ', paused' : ''}` : `${focus.length} minute session`;
 
   const timer = (
     <BackdropCard>

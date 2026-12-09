@@ -15,7 +15,6 @@ export default defineSchema({
     popColor: v.string(),
     weeklySummary: v.boolean(),
     reduceMotion: v.boolean(),
-    showNameInRooms: v.boolean(),
     nudgeLongScroll: v.boolean(),
     nudgeAfterMinutes: v.number(),
     nudgeUsualTimes: v.boolean(),
@@ -32,6 +31,8 @@ export default defineSchema({
     showXp: v.optional(v.boolean()),
     // Friends see your level next to your name (off unless turned on)
     shareLevel: v.optional(v.boolean()),
+    // No longer used, now that rooms are friends-only. Kept so rows saved before still load.
+    showNameInRooms: v.optional(v.boolean()),
     // No longer used (the tip lines were removed). Kept so rows saved before still load.
     dismissedTips: v.optional(v.array(v.string())),
   }).index("by_user", ["userId"]),
@@ -109,62 +110,33 @@ export default defineSchema({
     source: v.union(v.literal("swap"), v.literal("nudge")),
   }).index("by_user_date", ["userId", "date"]),
 
-  // Who is in a study room right now. lastSeen is updated every 30 seconds while someone is in a room.
-  roomPresence: defineTable({
+  // Study rooms. Only the host's friends can see or join one, and it ends when everyone has left.
+  rooms: defineTable({
+    hostId: v.id("users"),
+    name: v.union(v.literal("homework"), v.literal("reading"), v.literal("essay"), v.literal("exam")),
+    createdAt: v.number(),
+  }).index("by_host", ["hostId"]),
+
+  // Who is in a room right now. lastSeen is updated every 30 seconds while someone is in it.
+  roomMembers: defineTable({
+    roomId: v.id("rooms"),
     userId: v.id("users"),
-    roomKey: v.union(v.literal("homework"), v.literal("reading"), v.literal("essay"), v.literal("exam")),
-    displayName: v.string(),
     joinedAt: v.number(),
     lastSeen: v.number(),
   })
-    .index("by_room", ["roomKey"])
+    .index("by_room", ["roomId"])
     .index("by_user", ["userId"]),
 
-  // Each account's friend code. It's the only way to find someone.
-  friendCodes: defineTable({
-    userId: v.id("users"),
-    code: v.string(),
-  })
-    .index("by_user", ["userId"])
-    .index("by_code", ["code"]),
-
-  // Friend requests waiting for an answer. hidden is true when the receiver had blocked the
-  // sender: the receiver never sees it, and the sender isn't told.
-  friendRequests: defineTable({
+  // Invites from the host. Dismissed ones are kept, so nobody is asked twice for the same room.
+  roomInvites: defineTable({
+    roomId: v.id("rooms"),
     fromId: v.id("users"),
     toId: v.id("users"),
-    createdAt: v.number(),
-    hidden: v.boolean(),
+    at: v.number(),
+    dismissed: v.boolean(),
   })
     .index("by_to", ["toId"])
-    .index("by_from", ["fromId"])
-    .index("by_pair", ["fromId", "toId"]),
-
-  // Two rows per friendship, one for each person
-  friends: defineTable({
-    userId: v.id("users"),
-    friendId: v.id("users"),
-    since: v.number(),
-  })
-    .index("by_user", ["userId"])
-    .index("by_pair", ["userId", "friendId"]),
-
-  // userId blocked blockedId
-  blocks: defineTable({
-    userId: v.id("users"),
-    blockedId: v.id("users"),
-    at: v.number(),
-  })
-    .index("by_user", ["userId"])
-    .index("by_pair", ["userId", "blockedId"]),
-
-  // Codes tried and requests sent per day, so nobody can guess codes
-  codeTries: defineTable({
-    userId: v.id("users"),
-    date: v.string(),
-    count: v.number(),
-    sent: v.number(),
-  }).index("by_user_date", ["userId", "date"]),
+    .index("by_room_to", ["roomId", "toId"]),
 
   // Badges someone has earned. Each one is only ever added once.
   badges: defineTable({

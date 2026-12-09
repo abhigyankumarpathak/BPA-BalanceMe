@@ -148,8 +148,6 @@ export default function ProfileScreen({ onClose }) {
             onValueChange={(v) => save({ showXp: v })}
           />
           <Divider />
-          <ToggleRow title="Show my name in study rooms" subtitle="Turn off to show up as Someone" value={settings.showNameInRooms} onValueChange={(v) => save({ showNameInRooms: v })} />
-          <Divider />
           <ToggleRow title="Show my level to friends" subtitle="Friends see your level next to your name" value={!!settings.shareLevel} onValueChange={(v) => save({ shareLevel: v })} />
           <Divider />
           <ToggleRow title="Reduce motion" subtitle="Fewer animations" value={settings.reduceMotion} onValueChange={(v) => save({ reduceMotion: v })} />

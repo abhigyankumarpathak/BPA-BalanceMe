@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
-import { cleanCode, CODE_LENGTH } from '../../convex/options';
+import { cleanCode, CODE_LENGTH, ROOM_STALE_MS } from '../../convex/options';
 import { useTheme } from '../state';
 import { FONTS } from '../themes';
 import { Button, Card, Divider, ErrorNote, ErrorText, Field, focusRing, Header, HeaderButton, Icon, Loading, QuietRow, Row, Screen, SectionHeader, Sheet, T, TextButton, Toast } from '../ui';
 import { useFriendActions, useFriends } from '../data';
+import { roomName, useNow } from '../focus';
 
 const PREVIEW = 5;
 const FULL = 'You or your friend already has 50 friends, which is the most you can have.';
@@ -150,6 +151,8 @@ function RequestsCard({ incoming, outgoing, onAnswer, onCancel }) {
 function FriendsCard({ list, onOpen }) {
   const t = useTheme();
   const [all, setAll] = useState(false);
+  const now = useNow(list.some((p) => p.room), 15000);
+  const inRoom = (p) => p.room && now - p.room.lastSeen < ROOM_STALE_MS;
   const shown = all ? list : list.slice(0, PREVIEW);
   return (
     <Card>
@@ -160,15 +163,15 @@ function FriendsCard({ list, onOpen }) {
           key={p.id}
           onPress={() => onOpen(p)}
           accessibilityRole="button"
-          aria-label={`${p.name}${p.level ? `, level ${p.level}` : ''}`}
+          aria-label={`${p.name}${p.level ? `, level ${p.level}` : ''}${inRoom(p) ? `, in ${roomName(p.room.name)}` : ''}`}
           style={({ focused, pressed }) => [{ minHeight: 48, borderRadius: 14, opacity: pressed ? 0.7 : 1 }, focusRing(t, focused)]}
         >
           <Row style={{ minHeight: 48 }}>
             <Initial name={p.name} />
             <T weight="semibold" numberOfLines={1} style={{ flex: 1 }}>{p.name}</T>
-            {p.level && (
+            {(inRoom(p) || p.level) && (
               <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: t.mint }}>
-                <Text style={{ fontFamily: FONTS.semibold, fontSize: 13, color: t.text }}>Level {p.level}</Text>
+                <Text style={{ fontFamily: FONTS.semibold, fontSize: 13, color: t.text }}>{inRoom(p) ? `In ${roomName(p.room.name)}` : `Level ${p.level}`}</Text>
               </View>
             )}
             <Icon name="chevron-forward" size={18} color={t.muted} />
@@ -184,7 +187,7 @@ function FriendsCard({ list, onOpen }) {
 const ASK = {
   newCode: () => ({ title: 'Get a new code?', text: 'Your old code will stop working. Friends you already have stay.', yes: 'Get new code', no: 'Keep this one' }),
   remove: (n) => ({ title: `Remove ${n}?`, text: 'You can add each other again later with a friend code.', yes: 'Remove', no: 'Keep' }),
-  block: (n) => ({ title: `Block ${n}?`, text: "They can't be your friend or send you requests. We won't tell them.", yes: 'Block', no: 'Cancel' }),
+  block: (n) => ({ title: `Block ${n}?`, text: "They can't be your friend, send you requests or see your rooms. We won't tell them.", yes: 'Block', no: 'Cancel' }),
 };
 
 export default function FriendsScreen({ onClose }) {
@@ -258,7 +261,7 @@ export default function FriendsScreen({ onClose }) {
             <CodeCard code={friends.code} onCopied={setToast} onNew={() => setSheet({ kind: 'newCode' })} />
             <AddCard actions={actions} onDone={setToast} />
             <QuietRow icon="lock-closed-outline">
-              Friends see your first name, and your level if you turn that on. Your moods, notes and screen time always stay private.
+              Friends see your first name and your study rooms, and your level if you turn that on. Your moods, notes and screen time always stay private.
             </QuietRow>
             {friends.blocked.length > 0 && <TextButton title="Blocked people" onPress={() => setSheet({ kind: 'blocked' })} />}
           </>
