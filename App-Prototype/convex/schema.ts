@@ -25,7 +25,7 @@ export default defineSchema({
     recapStyle: v.string(),
     // Highest stone reached on the goal stack (optional so rows saved before goals still load)
     bestStone: v.optional(v.number()),
-    // Tabs where the user closed the tip line
+    // No longer used (the tip lines were removed). Kept so rows saved before still load.
     dismissedTips: v.optional(v.array(v.string())),
   }).index("by_user", ["userId"]),
 

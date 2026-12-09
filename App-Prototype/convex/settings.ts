@@ -10,7 +10,6 @@ import {
   POP_COLOR_VALUES,
   RECAP_STYLE_STONE,
   RECAP_STYLES,
-  TIP_KEYS,
 } from "./options";
 
 // The signed-in user's settings, with defaults for anything not saved yet.
@@ -44,7 +43,6 @@ const fields = {
   bedtime: v.optional(v.string()),
   favoriteSwaps: v.optional(v.array(v.string())),
   recapStyle: v.optional(v.string()),
-  dismissedTips: v.optional(v.array(v.string())),
 };
 
 // Saves only the fields that are passed in
@@ -63,7 +61,6 @@ export const update = mutation({
     if (patch.nudgeAfterMinutes !== undefined && !NUDGE_MINUTES.includes(patch.nudgeAfterMinutes)) bad("Unknown nudge time");
     if (patch.bedtime !== undefined && !BEDTIMES.includes(patch.bedtime)) bad("Unknown bedtime");
     if (patch.recapStyle !== undefined && !RECAP_STYLES.includes(patch.recapStyle)) bad("Unknown recap style");
-    if (patch.dismissedTips && patch.dismissedTips.some((k) => !TIP_KEYS.includes(k))) bad("Unknown tip");
     if (patch.favoriteSwaps && (patch.favoriteSwaps.length > 50 || patch.favoriteSwaps.some((s) => !s.trim() || s.length > 40)))
       bad("Favorites must be 1 to 40 characters, 50 at most");
 

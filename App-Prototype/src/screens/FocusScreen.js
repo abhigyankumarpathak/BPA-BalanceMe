@@ -5,7 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { FOCUS_LENGTHS, ROOM_STALE_MS } from '../../convex/options';
 import { useOffline, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T, TipLine } from '../ui';
+import { Button, Card, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T } from '../ui';
 import { useReduceMotion } from '../motion';
 import { todayKey } from '../dates';
 import { useFocusSessions, useRoomMembers, useRoomOverview } from '../data';
@@ -387,7 +387,6 @@ export default function FocusScreen({ tab }) {
       <TodayRow />
       {/* Rooms are for when you're not already in a session of your own */}
       {session.phase === 'idle' && <StudyRooms />}
-      <TipLine id={tab.key}>{tab.tip}</TipLine>
       <EndSheet visible={ending && active} onClose={() => setEnding(false)} />
     </Screen>
   );

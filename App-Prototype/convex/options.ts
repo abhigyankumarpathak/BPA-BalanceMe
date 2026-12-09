@@ -10,9 +10,6 @@ export const RECAP_STYLES = ["stones", "waves", "sunrise", "dots"];
 // The stone each recap card style needs (stones 2, 4 and 6 unlock the extra styles)
 export const RECAP_STYLE_STONE: Record<string, number> = { stones: 0, waves: 2, sunrise: 4, dots: 6 };
 
-// Tabs whose tip line can be hidden
-export const TIP_KEYS = ["screen-time", "goals", "nudges", "focus", "reflection"];
-
 // Used until someone changes a setting (and for the demo account)
 export const DEFAULT_SETTINGS = {
   dailyGoalMinutes: 210,
@@ -29,7 +26,6 @@ export const DEFAULT_SETTINGS = {
   favoriteSwaps: [] as string[],
   recapStyle: "stones",
   bestStone: 0,
-  dismissedTips: [] as string[],
 };
 
 // Screen time logs

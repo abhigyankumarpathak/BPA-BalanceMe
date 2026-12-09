@@ -4,7 +4,7 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS, MILESTONES, stonesFor } from '../../convex/options';
 import { useTheme } from '../state';
 import { BRAND, FONTS } from '../themes';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, TipLine, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, Loading, Progress, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
 import { useReduceMotion } from '../motion';
 import { addDays, todayKey, weekStart } from '../dates';
 import { stoneMessage, useGoalActions, useGoals, useStack } from '../data';
@@ -356,7 +356,6 @@ export default function GoalsScreen({ tab }) {
           </Card>
         </>
       )}
-      <TipLine id={tab.key}>{tab.tip}</TipLine>
       <GoalSheet
         key={sheetKey}
         visible={!!sheet}

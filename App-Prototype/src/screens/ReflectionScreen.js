@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { MAX_NOTE } from '../../convex/options';
 import { SLOW_SAVE, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, ErrorText, Field, Loading, MoodPicker, Row, Screen, ScreenIntro, T, TextButton, TipLine } from '../ui';
+import { Button, Card, ErrorText, Field, Loading, MoodPicker, Row, Screen, ScreenIntro, T, TextButton } from '../ui';
 import { RecapCard } from '../recap';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { useMoods, useSaveMood } from '../data';
@@ -149,7 +149,6 @@ export default function ReflectionScreen({ tab }) {
           <RecapCard today={today} />
         </>
       )}
-      <TipLine id={tab.key}>{tab.tip}</TipLine>
     </Screen>
   );
 }
