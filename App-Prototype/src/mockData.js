@@ -184,5 +184,11 @@ export function makeDemoData() {
   const rooms = [{ id: 'maya-room', name: 'essay', host: 'Maya', mine: false, people: [inRoom('Maya'), inRoom('Leo')], invited: [] }];
   const invites = [{ id: 'i1', roomId: 'maya-room', name: 'essay', from: 'Maya' }];
 
-  return { friends, rooms, invites, settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
+  // Sam's cheer pops up a few seconds into the demo. Maya's is from a few days ago.
+  const cheers = [
+    { id: 'c1', name: 'Sam', message: 'goodLuck', at: Date.now() - 20 * 60000, seen: false },
+    { id: 'c2', name: 'Maya', message: 'proud', at: at(3, '19:05'), seen: true },
+  ];
+
+  return { friends, rooms, invites, cheers, cheered: [], settings, screenLogs, moods, goals, goalCheckins, focusSessions, offlineWins, swapIdeas: [], nudgeEvents, progress, resets };
 }

@@ -6,7 +6,7 @@ import { mutation, MutationCtx, query, QueryCtx } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 import { blockRow, checkBadges, checkDate, firstName, friendRow, friendsOf, getProgressRow, getSettingsRow, requireUser, setupProgress } from "./lib";
 import { currentRoom, leaveEachOther } from "./rooms";
-import { cleanCode, CODE_LENGTH, CODE_LETTERS, MAX_CODE_TRIES, MAX_FRIENDS, MAX_REQUESTS_A_DAY, requestExpired } from "./options";
+import { cleanCode, CODE_LENGTH, CODE_LETTERS, CIRCLE_MIN_FRIENDS, MAX_CODE_TRIES, MAX_FRIENDS, MAX_REQUESTS_A_DAY, mondayOf, requestExpired, shiftDate } from "./options";
 
 type UserId = Id<"users">;
 
@@ -213,6 +213,29 @@ export const list = query({
       }),
     );
     return people.sort((a, b) => a.name.localeCompare(b.name));
+  },
+});
+
+// How many days you and your friends showed up this week (Monday to Sunday), as one total.
+// Only the total is ever sent, and null when there aren't enough friends to keep it anonymous.
+export const circleWeek = query({
+  args: { today: v.string() },
+  handler: async (ctx, { today }) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) return null;
+    checkDate(today);
+    const friends = await friendsOf(ctx, userId);
+    if (friends.length < CIRCLE_MIN_FRIENDS) return null;
+    const from = mondayOf(today);
+    let total = 0;
+    for (const id of [userId, ...friends.map((f) => f.friendId)]) {
+      const events = await ctx.db
+        .query("xpEvents")
+        .withIndex("by_user_date", (q) => q.eq("userId", id).gte("date", from).lte("date", shiftDate(from, 6)))
+        .take(300);
+      total += new Set(events.filter((e) => e.source !== "carryOver").map((e) => e.date)).size;
+    }
+    return total;
   },
 });
 

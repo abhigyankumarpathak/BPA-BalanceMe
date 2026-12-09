@@ -156,6 +156,25 @@ export default defineSchema({
     sent: v.number(),
   }).index("by_user_date", ["userId", "date"]),
 
+  // Preset messages between friends, one a day for each friend. seen is set once the app has shown it.
+  cheers: defineTable({
+    fromId: v.id("users"),
+    toId: v.id("users"),
+    message: v.union(
+      v.literal("gotThis"),
+      v.literal("proud"),
+      v.literal("goodLuck"),
+      v.literal("thinking"),
+      v.literal("niceWeek"),
+      v.literal("studyLater"),
+    ),
+    date: v.string(),
+    at: v.number(),
+    seen: v.boolean(),
+  })
+    .index("by_to_at", ["toId", "at"])
+    .index("by_from_to_date", ["fromId", "toId", "date"]),
+
   // Study rooms. Only the host's friends can see or join one, and it ends when everyone has left.
   rooms: defineTable({
     hostId: v.id("users"),

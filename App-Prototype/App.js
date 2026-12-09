@@ -21,6 +21,7 @@ import FriendsScreen from './src/screens/FriendsScreen';
 import ProgressScreen from './src/screens/ProgressScreen';
 import { WellbeingProvider, WellbeingScreens } from './src/wellbeing';
 import { NudgeProvider } from './src/nudges';
+import { CheerHost } from './src/cheers';
 
 const isWeb = Platform.OS === 'web';
 // On the web, ?demo=1 skips the login screens
@@ -61,6 +62,7 @@ function MainApp() {
             </NudgeProvider>
           </FocusProvider>
           <WellbeingScreens />
+          <CheerHost />
           <LevelUpHost />
         </PortalHost>
       </WellbeingProvider>

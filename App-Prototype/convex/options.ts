@@ -111,7 +111,7 @@ const toMs = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slic
 const toKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const shiftDate = (d: string, n: number) => toKey(toMs(d) + n * DAY_MS);
 export const daysBetween = (a: string, b: string) => Math.round((toMs(b) - toMs(a)) / DAY_MS);
-const mondayOf = (d: string) => shiftDate(d, -((new Date(toMs(d)).getUTCDay() + 6) % 7));
+export const mondayOf = (d: string) => shiftDate(d, -((new Date(toMs(d)).getUTCDay() + 6) % 7));
 
 // Every Monday to Sunday week has 2 rest days built in, so missing a day or two never ends
 // anything. A streak only ends when one week has a third missed day, and then nothing is said:
@@ -291,6 +291,19 @@ export const REQUEST_DAYS = 14;
 // "7kq 3xp" -> "7KQ3XP"
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const requestExpired = (createdAt: number, now: number) => now - createdAt > REQUEST_DAYS * 86400000;
+
+// Cheers: the only messages friends can send each other
+export const CHEERS = [
+  { key: "gotThis", text: "You've got this" },
+  { key: "proud", text: "Proud of you" },
+  { key: "goodLuck", text: "Good luck today" },
+  { key: "thinking", text: "Thinking of you" },
+  { key: "niceWeek", text: "Nice work this week" },
+  { key: "studyLater", text: "Study room later?" },
+] as const;
+export const cheerText = (key: string) => CHEERS.find((c) => c.key === key)?.text ?? "";
+// Circle week needs this many friends. With only one, you could work out their days from the total.
+export const CIRCLE_MIN_FRIENDS = 2;
 
 // Study rooms: everyone runs on the same clock, 25 minutes of focus then 5 of break,
 // starting on the hour and the half hour

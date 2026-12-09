@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
-import { cleanCode, CODE_LENGTH, ROOM_STALE_MS } from '../../convex/options';
+import { cheerText, cleanCode, CODE_LENGTH, ROOM_STALE_MS } from '../../convex/options';
 import { useTheme } from '../state';
 import { FONTS } from '../themes';
 import { Button, Card, Divider, ErrorNote, ErrorText, Field, focusRing, Header, HeaderButton, Icon, Loading, QuietRow, Row, Screen, SectionHeader, Sheet, T, TextButton, Toast } from '../ui';
-import { useFriendActions, useFriends } from '../data';
+import { useCheers, useCircleWeek, useFriendActions, useFriends } from '../data';
+import { CheerSheet } from '../cheers';
+import { dateKey, dayShort, todayKey } from '../dates';
 import { roomName, useNow } from '../focus';
 
 const PREVIEW = 5;
@@ -183,6 +185,51 @@ function FriendsCard({ list, onOpen }) {
   );
 }
 
+// One shared number for the week. No rankings, and nobody's own number is ever shown.
+function CircleCard() {
+  const t = useTheme();
+  const total = useCircleWeek();
+  if (typeof total !== 'number') return null;
+  const days = total === 1 ? 'day' : 'days';
+  return (
+    <Card>
+      <T variant="label">This week together</T>
+      <View accessible aria-label={`This week you and your friends showed up ${total} ${days}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Text style={{ fontFamily: FONTS.head, fontSize: 40, lineHeight: 48, color: t.text }}>{total}</Text>
+        <View style={{ width: 3, height: 36, borderRadius: 2, backgroundColor: t.pop }} />
+        <T style={{ flex: 1 }}>{days} you and your friends showed up</T>
+      </View>
+      <T variant="small">No rankings, just the total.</T>
+    </Card>
+  );
+}
+
+// The last cheers you got
+function CheersCard() {
+  const cheers = useCheers();
+  const [all, setAll] = useState(false);
+  if (!cheers?.length) return null;
+  const when = (ms) => {
+    const key = dateKey(new Date(ms));
+    if (key === todayKey()) return 'Today';
+    return Date.now() - ms < 6 * 86400000 ? dayShort(key) : day(ms);
+  };
+  return (
+    <Card>
+      <SectionHeader title="Cheers" />
+      {(all ? cheers : cheers.slice(0, PREVIEW)).map((c) => (
+        <Row key={c.id}>
+          <T style={{ flex: 1 }}>
+            <Text style={{ fontFamily: FONTS.bold }}>{c.name}</Text> · {cheerText(c.message)}
+          </T>
+          <T variant="small">{when(c.at)}</T>
+        </Row>
+      ))}
+      {cheers.length > PREVIEW && <TextButton title={all ? 'Show less' : 'See all'} expanded={all} onPress={() => setAll(!all)} />}
+    </Card>
+  );
+}
+
 // The questions asked before anything that can't simply be tapped back
 const ASK = {
   newCode: () => ({ title: 'Get a new code?', text: 'Your old code will stop working. Friends you already have stay.', yes: 'Get new code', no: 'Keep this one' }),
@@ -197,7 +244,7 @@ export default function FriendsScreen({ onClose }) {
   const actions = useFriendActions();
   const [toast, setToast] = useState(null);
   const [error, setError] = useState(null);
-  // { kind: 'friend' | 'newCode' | 'remove' | 'block' | 'blocked', person }
+  // { kind: 'friend' | 'cheer' | 'newCode' | 'remove' | 'block' | 'blocked', person }
   const [sheet, setSheet] = useState(null);
   const close = () => setSheet(null);
 
@@ -257,11 +304,13 @@ export default function FriendsScreen({ onClose }) {
                 onCancel={(p) => run(() => actions.cancel(p.id), 'Request canceled.')}
               />
             )}
+            <CircleCard />
             <FriendsCard list={friends.list} onOpen={(p) => setSheet({ kind: 'friend', person: p })} />
+            <CheersCard />
             <CodeCard code={friends.code} onCopied={setToast} onNew={() => setSheet({ kind: 'newCode' })} />
             <AddCard actions={actions} onDone={setToast} />
             <QuietRow icon="lock-closed-outline">
-              Friends see your first name and your study rooms, and your level if you turn that on. Your moods, notes and screen time always stay private.
+              Friends see your first name, study rooms and cheers, and your level if you turn that on. Your moods, notes and screen time always stay private.
             </QuietRow>
             {friends.blocked.length > 0 && <TextButton title="Blocked people" onPress={() => setSheet({ kind: 'blocked' })} />}
           </>
@@ -270,9 +319,19 @@ export default function FriendsScreen({ onClose }) {
 
       <Sheet visible={sheet?.kind === 'friend'} title={person?.name} onClose={close}>
         {person?.since && <T variant="muted">Friends since {day(person.since)}</T>}
+        <Button title="Send a cheer" icon="megaphone-outline" onPress={() => setSheet({ kind: 'cheer', person })} />
         <Button title="Remove friend" variant="secondary" onPress={() => setSheet({ kind: 'remove', person })} />
         <Button title="Block" variant="ghost" onPress={() => setSheet({ kind: 'block', person })} />
       </Sheet>
+
+      <CheerSheet
+        friend={sheet?.kind === 'cheer' ? person : null}
+        onClose={close}
+        onSent={(badges) => {
+          close();
+          setToast(`Cheer sent to ${person.name}.` + badgeLine(badges));
+        }}
+      />
 
       <Sheet visible={!!ask} title={ask?.title} onClose={close}>
         <T>{ask?.text}</T>

@@ -4,11 +4,11 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { BEDTIMES, MAX_SWAP_TITLE, NUDGE_MINUTES, SWAP_MINUTES } from '../../convex/options';
 import { useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, LinkRow, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
 import { useReduceMotion } from '../motion';
-import { addDays, dayShort, fromKey, todayKey, weekStart } from '../dates';
-import { useAddWin, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
-import { useRewardText } from '../progress';
+import { addDays, dateKey, dayShort, fromKey, todayKey, weekStart } from '../dates';
+import { useAddWin, useCheers, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
+import { useFriendsScreen, useRewardText } from '../progress';
 import { useNudge } from '../nudges';
 
 const ERROR = SAVE_ERROR;
@@ -418,6 +418,19 @@ function RecentList() {
   );
 }
 
+// Only there on days a friend sent you something
+function CheersRow() {
+  const openFriends = useFriendsScreen().show;
+  const today = todayKey();
+  const cheers = (useCheers() || []).filter((c) => dateKey(new Date(c.at)) === today);
+  if (!cheers.length) return null;
+  return (
+    <LinkRow icon="megaphone-outline" title="Cheers" onPress={openFriends}>
+      {cheers.length === 1 ? `${cheers[0].name} sent you one today.` : `${cheers.length} from friends today.`}
+    </LinkRow>
+  );
+}
+
 export default function NudgesScreen({ tab }) {
   const nudge = useNudge();
   const [toast, setToast] = useState(null);
@@ -433,6 +446,7 @@ export default function NudgesScreen({ tab }) {
         <Divider />
         <RecentList />
       </Card>
+      <CheersRow />
       <SettingsCard />
       <SwapIdeas onToast={setToast} />
       <Toast message={toast?.text ?? toast} tone={toast?.tone} onDone={() => setToast(null)} />

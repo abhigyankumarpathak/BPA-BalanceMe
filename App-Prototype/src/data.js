@@ -5,14 +5,17 @@ import {
   badgeName,
   badgesFor,
   BUILT_IN_SWAPS,
+  CIRCLE_MIN_FRIENDS,
   cleanCode,
   CODE_LENGTH,
   CODE_LETTERS,
+  daysBetween,
   FOCUS_EARLY_MINUTES,
   FOCUS_EARLY_XP,
   isOverPlan,
   levelFor,
   levelName,
+  mondayOf,
   OFFLINE_GOAL_MINUTES,
   ROOM_STALE_MS,
   streakFrom,
@@ -571,6 +574,56 @@ export function useFriendActions() {
     block: (friendId) => online(() => block({ friendId })),
     unblock: (userId) => online(() => unblock({ userId })),
   };
+}
+
+// ---- Cheers ----
+
+// Cheers you got, newest first: [{ id, name, message, at, seen }]. undefined while loading.
+export function useCheers() {
+  const { live, isDemo, demo } = useApp();
+  const remote = useQuery(api.cheers.inbox, live ? {} : 'skip');
+  if (isDemo) return demo.cheers;
+  if (!live) return [];
+  return remote === undefined ? undefined : remote || [];
+}
+
+// send(friendId, message) returns { result: 'sent' | 'already' | 'notFriends', badges }
+export function useCheerActions() {
+  const { isDemo, demoRef, setDemo } = useApp();
+  const sendRemote = useMutation(api.cheers.send);
+  const seenRemote = useMutation(api.cheers.markSeen);
+  if (isDemo) {
+    return {
+      send: async (id) => {
+        const d = demoRef.current;
+        if (d.cheered.includes(id)) return { result: 'already' };
+        const first = !d.progress.badges.some((b) => b.key === 'firstCheer');
+        const badges = first ? [...d.progress.badges, { key: 'firstCheer', earnedAt: Date.now() }] : d.progress.badges;
+        const counts = { ...d.progress.counts, cheers: (d.progress.counts.cheers || 0) + 1 };
+        setDemo({ ...d, cheered: [...d.cheered, id], progress: { ...d.progress, badges, counts } });
+        return { result: 'sent', badges: first ? [badgeName('firstCheer')] : [] };
+      },
+      markSeen: async (ids) => setDemo((d) => ({ ...d, cheers: d.cheers.map((c) => (ids.includes(c.id) ? { ...c, seen: true } : c)) })),
+    };
+  }
+  return {
+    send: (toId, message) => online(() => sendRemote({ toId, message, date: todayKey() })),
+    markSeen: (ids) => online(() => seenRemote({ ids })),
+  };
+}
+
+// Days you and your friends showed up this week, as one number. null with fewer than 2 friends,
+// undefined while loading.
+export function useCircleWeek() {
+  const { live, isDemo, demo } = useApp();
+  const today = todayKey();
+  const remote = useQuery(api.friends.circleWeek, live ? { today } : 'skip');
+  if (isDemo) {
+    // Everyone showed up every day so far this week, except for a day here and there
+    const days = daysBetween(mondayOf(today), today) + 1;
+    return demo.friends.list.length < CIRCLE_MIN_FRIENDS ? null : (demo.friends.list.length + 1) * days - Math.floor(days / 2);
+  }
+  return live ? remote : null;
 }
 
 // ---- Study rooms ----
