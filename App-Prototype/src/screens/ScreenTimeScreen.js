@@ -161,6 +161,8 @@ function DayBar({ date, log, plan, max, height, progress, selected, isToday, onP
           fontSize: 13,
           fontFamily: isToday || selected ? FONTS.heavy : FONTS.semibold,
           color: isToday || selected ? t.text : t.muted,
+          // Today gets a soft pop highlight
+          ...(isToday && { backgroundColor: t.popSoft, paddingHorizontal: 6, borderRadius: 999, overflow: 'hidden' }),
         }}
       >
         {isToday ? 'Today' : dayShort(date)}
@@ -380,6 +382,7 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
 }
 
 export default function ScreenTimeScreen({ tab, intent }) {
+  const t = useTheme();
   const { settings } = useApp();
   const today = todayKey();
   const days = lastSevenDays(today);
@@ -413,7 +416,12 @@ export default function ScreenTimeScreen({ tab, intent }) {
           <Card style={{ gap: 16 }}>
             <T variant="h2" accessibilityRole="header">Today</T>
             <TodayRing log={log} plan={plan} runKey={runKey} />
-            <T style={{ textAlign: 'center', paddingHorizontal: 8 }} aria-live="polite">{summaryLine(log, plan)}</T>
+            <T
+              style={{ textAlign: 'center', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: t.popSoft, overflow: 'hidden' }}
+              aria-live="polite"
+            >
+              {summaryLine(log, plan)}
+            </T>
             <Button title={log ? "Edit today's time" : "Log today's time"} icon={log ? 'create-outline' : 'add'} onPress={open} />
           </Card>
           <WeekCard days={days} logs={logs} plan={plan} today={today} runKey={runKey} />

@@ -120,7 +120,7 @@ function TimerRing({ progress, time, label, breathing, color }) {
           width: disk,
           height: disk,
           borderRadius: disk / 2,
-          backgroundColor: t.mint,
+          backgroundColor: t.popSoft,
           transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }],
         }}
       />
@@ -226,9 +226,12 @@ function TodayRow() {
   const minutes = sessions.reduce((sum, s) => sum + s.actualMinutes, 0);
   const n = sessions.length;
   return (
-    <QuietRow icon="time-outline">
-      {n ? `Today: ${minutes < 60 ? `${minutes} min` : fmt(minutes)} focused · ${n} session${n === 1 ? '' : 's'}` : 'No sessions yet today.'}
-    </QuietRow>
+    <Row gap={10} style={{ paddingHorizontal: 4 }}>
+      <IconBubble name="time-outline" tone="pop" size={16} box={30} />
+      <T variant="muted" style={{ flex: 1 }} aria-live="polite">
+        {n ? `Today: ${minutes < 60 ? `${minutes} min` : fmt(minutes)} focused · ${n} session${n === 1 ? '' : 's'}` : 'No sessions yet today.'}
+      </T>
+    </Row>
   );
 }
 
@@ -357,7 +360,7 @@ function RoomView() {
         <T variant="label">Study room</T>
         <T variant="h2" accessibilityRole="header">{roomName(key)}</T>
       </View>
-      <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} color={t.primary} />
+      <TimerRing progress={c.progress} time={clock(c.leftMs)} label={label} breathing={c.phase === 'focus'} />
       <T style={{ textAlign: 'center', marginTop: -4 }} weight="semibold" aria-live="polite">
         {c.phase === 'focus'
           ? 'Phone down, eyes on one thing.'
