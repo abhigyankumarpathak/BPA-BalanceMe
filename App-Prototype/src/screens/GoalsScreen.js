@@ -1,12 +1,12 @@
 // Goals: flexible "days a week" goals, and your stack: one stone for every level you reach
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
+import { BADGES, badgeName, LEVEL_REWARDS, MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
 import { useTheme } from '../state';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, TextButton, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
-import { addDays, todayKey, weekStart } from '../dates';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, LinkRow, Loading, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
+import { addDays, dateKey, todayKey, weekStart } from '../dates';
 import { useGoalActions, useGoals } from '../data';
-import { levelProgress, useProgress, useProgressScreen, useRewardText, useShowXp } from '../progress';
+import { levelProgress, useBadges, useProgress, useProgressScreen, useRewardText, useShowXp } from '../progress';
 import { LevelStack, MAX_STONES } from '../stack';
 import { useTabs } from '.';
 import { useWellbeing } from '../wellbeing';
@@ -107,6 +107,37 @@ function StepSheet({ visible, onClose }) {
   );
 }
 
+// The way into Your progress: badge count, and what's new or coming next
+function ProgressLink({ level }) {
+  const t = useTheme();
+  const badges = useBadges();
+  const { show } = useProgressScreen();
+  const today = todayKey();
+  const fresh = (badges || []).filter((b) => dateKey(new Date(b.earnedAt)) === today);
+  const next = Object.keys(LEVEL_REWARDS).map(Number).find((l) => l > level);
+  const line = fresh.length
+    ? `New today: ${fresh.map((b) => badgeName(b.key)).join(', ')}`
+    : `${badges ? badges.length : 0} of ${BADGES.length} badges${next ? ` · Next reward at level ${next}` : ''}`;
+  return (
+    <Pressable
+      onPress={show}
+      accessibilityRole="button"
+      aria-label={`Badges and rewards. ${line}`}
+      style={({ focused }) => [
+        { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, padding: 12, borderRadius: 16, backgroundColor: t.mint },
+        focusRing(t, focused),
+      ]}
+    >
+      <IconBubble name="ribbon" tone="peach" size={20} box={40} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <T weight="bold">Badges and rewards</T>
+        <T variant="small" style={{ color: t.text }} aria-live="polite">{line}</T>
+      </View>
+      <Icon name="chevron-forward" size={20} color={t.primary} />
+    </Pressable>
+  );
+}
+
 // The main card: your level as a stack of stones, and the XP to the next level
 function StackCard({ progress, onStep }) {
   const t = useTheme();
@@ -134,7 +165,7 @@ function StackCard({ progress, onStep }) {
       </Row>
       <Divider />
       <TodayThree progress={progress} onStep={onStep} />
-      <TextButton title="Badges and rewards" icon="chevron-forward" onPress={useProgressScreen().show} />
+      <ProgressLink level={level} />
     </Card>
   );
 }
