@@ -36,7 +36,7 @@ function DayItem({ label, done, spokenLabel, onPress }) {
       onPress={onPress}
       accessibilityRole="button"
       aria-label={`${spokenLabel}, ${done ? 'done' : 'not done yet'}`}
-      style={({ focused }) => [{ flex: 1, minHeight: 44, alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 12 }, focused && focusRing(t)]}
+      style={({ focused }) => [{ flex: 1, minHeight: 44, alignItems: 'center', gap: 6, paddingVertical: 4, borderRadius: 12 }, focusRing(t, focused)]}
     >
       <View
         style={{

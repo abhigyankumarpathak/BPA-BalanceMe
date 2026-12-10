@@ -262,7 +262,7 @@ export function TextButton({ title, onPress, icon, leadIcon, label, expanded, st
       aria-expanded={expanded}
       hitSlop={4}
       style={({ focused }) => [
-        { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 2, borderRadius: 10 },
+        { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 2, borderRadius: 10 },
         focusRing(t, focused),
         style,
       ]}
@@ -856,7 +856,8 @@ export function Header({ title, left, onProfile, onMinute, xp, dot }) {
       ) : (
         <Row gap={8} style={{ flex: 1 }}>
           <BrandMark size={28} />
-          <Wordmark size={21} />
+          {/* smaller on very narrow phones, so it stays on one line */}
+          <Wordmark size={width < 350 ? 16 : 21} />
         </Row>
       )}
       {/* On a phone's browser there is no frame around the app, so offer the way back here */}

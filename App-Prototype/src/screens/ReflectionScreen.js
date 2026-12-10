@@ -319,12 +319,17 @@ export default function ReflectionScreen({ tab }) {
     <Screen>
       <ScreenIntro title={tab.title} desc={tab.desc} />
       {moods === undefined ? (
-        <Loading heights={[300, 150]} />
+        <Loading heights={[300]} />
       ) : (
         <>
           <HeavyDaysCard moods={moods} today={today} />
           <CheckInCard today={today} saved={moods[today]} />
-          <SupportRow />
+        </>
+      )}
+      {/* Never waits for data, so it's there even with no connection */}
+      <SupportRow />
+      {moods !== undefined && (
+        <>
           <MoodStrip days={days} moods={moods} today={today} />
           <HelpsCard today={today} />
           <RecapCard today={today} />

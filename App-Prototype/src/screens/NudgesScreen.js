@@ -235,7 +235,7 @@ function AddIdeaSheet({ visible, ideas, onClose, onAdded }) {
         label="How long does it take?"
         value={minutes}
         onChange={setMinutes}
-        options={SWAP_MINUTES.map((m) => ({ value: m, label: `${m} min`, a11y: `${m} minutes` }))}
+        options={SWAP_MINUTES.map((m) => ({ value: m, label: `${m}m`, a11y: `${m} minutes` }))}
       />
       {error && <ErrorText>{error}</ErrorText>}
       <Button title={saving ? 'Adding…' : 'Add idea'} onPress={submit} disabled={saving || !name || !category} />

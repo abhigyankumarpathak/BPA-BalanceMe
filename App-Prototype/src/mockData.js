@@ -1,6 +1,6 @@
 // Sample data for the demo account (Jordan). Nothing here comes from a real device or account,
 // and the demo never saves anything.
-import { DEFAULT_SETTINGS, isOverPlan } from '../convex/options';
+import { DEFAULT_SETTINGS, FOCUS_EARLY_MINUTES, isOverPlan } from '../convex/options';
 import { addDays, todayKey } from './dates';
 
 export { FOCUS_AREAS } from '../convex/options';
@@ -129,25 +129,42 @@ export function makeDemoData() {
     [6, '19:10', 'swap', 'Dance to one song'],
   ].map(([ago, time, response, swapTitle]) => ({ at: at(ago, time), kind: 'longScroll', response, swapTitle }));
 
+  // Two earlier resets that helped
+  const resets = [
+    { date: addDays(today, -4), at: at(4, '21:15'), kind: 'breathe', after: 'better' },
+    { date: addDays(today, -9), at: at(9, '17:40'), kind: 'ground', after: 'better' },
+  ];
+
   // XP: 680, so Jordan is Level 4 (Steady Stone), 20 XP from Balancer. Today's log already earned
   // its XP (and checked off the screen time goal), so two more things today reach level 5.
   // A log on each of the last 13 days makes a 14-day streak with both rest days left.
-  // Running totals and 10 of 18 badges earned over the last few weeks
+  // Badges fall on the days the sample data would have earned them. The last full week (Monday
+  // to Sunday) has a log every day, so "Honest week" was earned that Sunday.
   const earned = (key, ago) => ({ key, earnedAt: new Date(`${addDays(today, -ago)}T18:00:00`).getTime() });
   const progress = {
     xp: 680,
-    counts: { mood: 11, log: 14, plan: 9, goal: 20, focus: 7, win: 12, reset: 2, nudge: 3, friends: 4 },
+    // Running totals, counted from the sample data above
+    counts: {
+      mood: Object.keys(moods).length,
+      log: Object.keys(screenLogs).length,
+      plan: Object.values(screenLogs).filter((l) => !isOverPlan(l.minutes, settings.dailyGoalMinutes)).length,
+      goal: goalCheckins.length,
+      focus: focusSessions.filter((f) => f.completed || f.actualMinutes >= FOCUS_EARLY_MINUTES).length,
+      win: offlineWins.length,
+      reset: resets.length,
+      nudge: nudgeEvents.filter((n) => n.response !== 'dismissed').length,
+      friends: 4,
+    },
     badges: [
-      earned('firstLog', 20),
-      earned('firstMood', 20),
-      earned('firstWin', 18),
-      earned('streak3', 17),
-      earned('firstFriend', 19),
-      earned('firstFocus', 15),
-      earned('streak7', 13),
-      earned('planWeek', 9),
-      earned('honestWeek', 2),
+      earned('firstLog', 13),
+      earned('firstMood', 13),
+      earned('firstWin', 13),
+      earned('firstFocus', 13),
+      earned('firstFriend', 12),
+      earned('streak3', 11),
       earned('firstReset', 9),
+      earned('streak7', 7),
+      earned('honestWeek', new Date().getDay()),
     ],
     events: [
       { source: 'carryOver', refKey: 'carryOver', date: addDays(today, -14), xp: 525 },
@@ -158,20 +175,14 @@ export function makeDemoData() {
     ],
   };
 
-  // Two earlier resets that helped
-  const resets = [
-    { date: addDays(today, -4), at: at(4, '21:15'), kind: 'breathe', after: 'better' },
-    { date: addDays(today, -9), at: at(9, '17:40'), kind: 'ground', after: 'better' },
-  ];
-
   // Jordan's friends. Two of them share their level, and Ava is waiting for an answer.
   const since = (ago) => at(ago, '15:30');
   const friends = {
     code: '7KQ3XP',
     list: [
-      { id: 'f1', name: 'Leo', since: since(19), level: null, room: { name: 'essay', lastSeen: Infinity } },
-      { id: 'f2', name: 'Maya', since: since(19), level: 6, room: { name: 'essay', lastSeen: Infinity } },
-      { id: 'f3', name: 'Priya', since: since(12), level: null },
+      { id: 'f1', name: 'Leo', since: since(12), level: null, room: { name: 'essay', lastSeen: Infinity } },
+      { id: 'f2', name: 'Maya', since: since(12), level: 6, room: { name: 'essay', lastSeen: Infinity } },
+      { id: 'f3', name: 'Priya', since: since(10), level: null },
       { id: 'f4', name: 'Sam', since: since(8), level: 3 },
     ],
     incoming: [{ id: 'r1', name: 'Ava' }],
