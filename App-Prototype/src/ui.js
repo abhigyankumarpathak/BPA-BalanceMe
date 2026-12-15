@@ -2,14 +2,14 @@
 // Design rules: cards are white with a soft shadow (no border), mint is for the one callout on a screen,
 // teal is for actions, and the pop color is for small accents only (progress, rings, the active tab).
 import { createContext, Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp, useOffline, useTheme } from './state';
 import { BRAND, FONTS, tint } from './themes';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { fmt, MOODS } from './mockData';
-import { useReduceMotion } from './motion';
+import { NATIVE, project, rubberband, SPRING, useReduceMotion } from './motion';
 
 // Leave the app for the BalanceMe website. On the web the app lives at /app/, so the site is one level up.
 export const WEBSITE_URL = 'https://bpa-balanceme.onrender.com';
@@ -53,9 +53,9 @@ export function Screen({ children, style }) {
 export function T({ variant = 'body', weight, style, children, ...rest }) {
   const t = useTheme();
   const v = {
-    big: { fontSize: 40, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.5 },
+    big: { fontSize: 40, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.8 },
     title: { fontSize: 28, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.3 },
-    h2: { fontSize: 18, fontFamily: FONTS.head, color: t.text },
+    h2: { fontSize: 18, fontFamily: FONTS.head, color: t.text, letterSpacing: -0.2 },
     body: { fontSize: 15, fontFamily: FONTS.regular, color: t.text, lineHeight: 22 },
     muted: { fontSize: 14, fontFamily: FONTS.regular, color: t.muted, lineHeight: 20 },
     small: { fontSize: 13, fontFamily: FONTS.regular, color: t.muted, lineHeight: 18 },
@@ -184,7 +184,7 @@ export function Chip({ label, selected, onPress, icon, disabled, a11yLabel, bloc
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       aria-pressed={!!selected}
       aria-disabled={!!disabled}
-      style={({ focused }) => [
+      style={({ focused, pressed }) => [
         {
           minHeight: 44,
           paddingHorizontal: 16,
@@ -194,6 +194,7 @@ export function Chip({ label, selected, onPress, icon, disabled, a11yLabel, bloc
           gap: 6,
           backgroundColor: selected ? t.primary : t.mint,
           opacity: disabled ? 0.5 : 1,
+          transform: [{ scale: pressed && !disabled ? 0.96 : 1 }],
         },
         block && { alignSelf: 'stretch', borderRadius: 14, minHeight: 48 },
         focusRing(t, focused),
@@ -228,9 +229,9 @@ export function Segmented({ options, rows, value, onChange, label }) {
                   aria-checked={on}
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={o.a11y || o.label}
-                  style={({ focused }) => [
+                  style={({ focused, pressed }) => [
                     // grow from the label's own width, so a longer label like "No sound" never gets cut off
-                    { flexGrow: 1, flexBasis: 'auto', minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? t.primary : 'transparent' },
+                    { flexGrow: 1, flexBasis: 'auto', minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, backgroundColor: on ? t.primary : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }] },
                     focusRing(t, focused),
                   ]}
                 >
@@ -317,7 +318,7 @@ export function LinkRow({ icon, title, children, onPress, label, dot }) {
       accessibilityRole="button"
       accessibilityLabel={label || `${title} ${children || ''}`.trim()}
       style={({ focused, pressed }) => [
-        { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, borderRadius: 12, opacity: pressed ? 0.7 : 1 },
+        { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, borderRadius: 12, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         focusRing(t, focused),
       ]}
     >
@@ -640,21 +641,102 @@ export function trapTab(e, box) {
 }
 
 // Bottom sheet with a dimmed backdrop. Tapping outside or pressing Escape closes it.
+// Slides up from the bottom. Drag the top of it down, or flick it, to close: it leaves the way it came.
+// Opening it again while it's still sliding away turns it around from where it is.
 export function Sheet({ visible, title, onClose, children }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
-  const slide = useRef(new Animated.Value(0)).current;
+  const { height: screenH } = useWindowDimensions();
+  const [mounted, setMounted] = useState(visible);
+  const [panelH, setPanelH] = useState(0);
+  const y = useRef(new Animated.Value(screenH)).current; // how far below its open spot the panel is
+  const fade = useRef(new Animated.Value(1)).current; // Reduce motion fades instead of sliding
   const panel = useRef(null);
+  const live = useRef(screenH);
+  const start = useRef(0);
+  const leaving = useRef(false);
+  const height = useRef(screenH);
+  height.current = panelH || screenH;
+  // keep showing what was there while it slides away, even if the screen behind has cleared it
+  const kept = useRef({ title, children });
+  if (visible) kept.current = { title, children };
+  const shown = kept.current;
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
-    if (!visible) return;
-    slide.setValue(reduce ? 1 : 0);
-    if (!reduce)
-      Animated.timing(slide, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
-    // Move keyboard and screen reader focus into the sheet
-    if (Platform.OS === 'web') setTimeout(() => panel.current?.focus?.(), 60);
-  }, [visible, reduce, slide]);
+    const id = y.addListener(({ value }) => {
+      live.current = value;
+    });
+    return () => y.removeListener(id);
+  }, [y]);
+
+  const leave = (velocity = 0) => {
+    leaving.current = true;
+    const done = ({ finished }) => finished && leaving.current && setMounted(false);
+    if (reduce) Animated.timing(fade, { toValue: 0, duration: 180, useNativeDriver: NATIVE }).start(done);
+    else
+      Animated.spring(y, { toValue: height.current + 60, velocity, ...SPRING.sheet, restDisplacementThreshold: 1, restSpeedThreshold: 20, useNativeDriver: NATIVE }).start(done);
+  };
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  const reduceRef = useRef(reduce);
+  reduceRef.current = reduce;
+
+  useEffect(() => {
+    if (visible) {
+      leaving.current = false;
+      setMounted(true);
+      if (reduce) {
+        y.setValue(0);
+        fade.setValue(0);
+        Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: NATIVE }).start();
+      } else {
+        fade.setValue(1);
+        Animated.spring(y, { toValue: 0, ...SPRING.sheet, useNativeDriver: NATIVE }).start();
+      }
+      // Move keyboard and screen reader focus into the sheet
+      if (Platform.OS === 'web') setTimeout(() => panel.current?.focus?.({ preventScroll: true }), 60);
+    } else if (!leaving.current) {
+      leave();
+    }
+  }, [visible]);
+
+  const back = (velocity = 0) => {
+    if (reduceRef.current) y.setValue(0);
+    else Animated.spring(y, { toValue: 0, velocity, ...(Math.abs(velocity) > 300 ? SPRING.flick : SPRING.sheet), useNativeDriver: NATIVE }).start();
+  };
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        // only once the finger has clearly moved up or down, so a tap on the title is still a tap
+        onMoveShouldSetPanResponder: (_, g) => !leaving.current && Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          // catch it from where it is on screen right now
+          y.stopAnimation((v) => {
+            live.current = v;
+          });
+          start.current = live.current;
+        },
+        onPanResponderMove: (_, g) => {
+          let next = start.current + g.dy;
+          if (next < 0) next = -rubberband(-next, height.current);
+          y.setValue(next);
+        },
+        onPanResponderRelease: (_, g) => {
+          const v = g.vy * 1000; // px per second
+          // close if the flick would carry it past halfway down
+          if (live.current + project(v) > height.current / 2) {
+            leaveRef.current(v);
+            close.current();
+          } else back(v);
+        },
+        onPanResponderTerminate: () => back(),
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return undefined;
@@ -666,22 +748,27 @@ export function Sheet({ visible, title, onClose, children }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [visible, onClose]);
 
-  if (!visible) return null;
+  if (!mounted) return null;
+  const scrim = y.interpolate({ inputRange: [0, Math.max(1, height.current)], outputRange: [1, 0], extrapolate: 'clamp' });
   return (
     <Portal>
-      <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
-        <Pressable
-          onPress={onClose}
-          accessibilityLabel="Close"
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22, 64, 61, 0.42)' }]}
+      <View pointerEvents={visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: Animated.multiply(scrim, fade) }]}>
+          <Pressable onPress={onClose} accessibilityLabel="Close" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(22, 64, 61, 0.42)' }]} />
+        </Animated.View>
+        {/* white under the panel's edge, shown only while it's lifted, so a bounce never leaves a gap */}
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80, backgroundColor: t.surface, opacity: y.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }}
         />
         <Animated.View
           ref={panel}
           role="dialog"
           aria-modal
-          aria-label={title}
+          aria-label={shown.title}
           accessibilityViewIsModal
           tabIndex={-1}
+          onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}
           style={{
             backgroundColor: t.surface,
             borderTopLeftRadius: 28,
@@ -689,16 +776,20 @@ export function Sheet({ visible, title, onClose, children }) {
             maxHeight: '92%',
             boxShadow: '0px -8px 30px rgba(22, 64, 61, 0.15)',
             outlineStyle: 'none',
-            transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }],
+            opacity: fade,
+            transform: [{ translateY: y }],
           }}
         >
+          <View {...pan.panHandlers} style={{ paddingHorizontal: 20, paddingTop: 10, gap: 16, cursor: 'grab', touchAction: 'none' }}>
+            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
+            <T variant="h2" accessibilityRole="header">{shown.title}</T>
+          </View>
           <ScrollView
-            contentContainerStyle={{ padding: 20, paddingTop: 10, paddingBottom: insets.bottom + 24, gap: 16 }}
+            style={{ flexShrink: 1 }}
+            contentContainerStyle={{ padding: 20, paddingTop: 16, paddingBottom: insets.bottom + 24, gap: 16 }}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
-            <T variant="h2" accessibilityRole="header">{title}</T>
-            {children}
+            {shown.children}
           </ScrollView>
         </Animated.View>
       </View>

@@ -6,7 +6,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { ThemeContext, useApp, useTheme } from '../state';
 import { fresh, FONTS } from '../themes';
 import { Avatar, Card, ChromeContext, focusRing, goToWebsite, HeaderButton, Icon, IconBubble, Loading, Row, SPACE, T, Toast } from '../ui';
-import { easeOut, NATIVE, project, rubberband, SPRING, useElapsed, useReduceMotion } from '../motion';
+import { easeOut, NATIVE, project, rubberband, SPRING, useElapsed, useReduceMotion, useSolidChrome } from '../motion';
 import { lastSevenDays, todayKey } from '../dates';
 import { useMoods, useSaveMood, useScreenLogs } from '../data';
 import { useProgress, useRewardText } from '../progress';
@@ -52,6 +52,7 @@ export function PressScale({ onPress, onFocus, children, style, label, role = 'b
 export function TopBar({ scrollY, chrome, title = 'Today' }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
+  const solid = useSolidChrome();
   // The frosted layer and the small title fade in once content starts to slide under the bar
   const material = scrollY.interpolate({ inputRange: [0, 24], outputRange: [0, 1], extrapolate: 'clamp' });
   const small = scrollY.interpolate({ inputRange: [40, 64], outputRange: [0, 1], extrapolate: 'clamp' });
@@ -66,8 +67,8 @@ export function TopBar({ scrollY, chrome, title = 'Today' }) {
           right: 0,
           bottom: 0,
           opacity: material,
-          backgroundColor: t.glass,
-          backdropFilter: 'blur(20px) saturate(180%)',
+          backgroundColor: solid ? t.bg : t.glass,
+          backdropFilter: solid ? undefined : 'blur(20px) saturate(180%)',
           boxShadow: '0px 6px 16px -10px rgba(23, 114, 106, 0.2)',
         }}
       />
@@ -89,8 +90,9 @@ export function TopBar({ scrollY, chrome, title = 'Today' }) {
   );
 }
 
-// Big title that scales up a little when you pull down past the top (on phones that bounce)
-function LargeTitle({ scrollY, name }) {
+// Big title that scales up a little when you pull down past the top (on phones that bounce).
+// Every tab uses it, so the top of each screen looks and moves the same way.
+export function LargeTitle({ scrollY, title, desc }) {
   const t = useTheme();
   const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   const scale = scrollY.interpolate({ inputRange: [-120, 0], outputRange: [1.08, 1], extrapolate: 'clamp' });
@@ -98,8 +100,9 @@ function LargeTitle({ scrollY, name }) {
     <Animated.View style={{ gap: 4, marginBottom: 4, transform: [{ scale }], transformOrigin: 'left center' }}>
       <Text style={{ fontFamily: FONTS.bold, fontSize: 13, letterSpacing: 0.8, textTransform: 'uppercase', color: t.muted }}>{date}</Text>
       <Text accessibilityRole="header" style={{ fontFamily: FONTS.head, fontSize: 34, lineHeight: 38, letterSpacing: -0.7, color: t.text }}>
-        {greeting(name)}
+        {title}
       </Text>
+      {desc ? <T variant="muted">{desc}</T> : null}
     </Animated.View>
   );
 }
@@ -454,7 +457,7 @@ function Home({ chrome }) {
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: NATIVE })}
       >
-        <LargeTitle scrollY={scrollY} name={user?.name} />
+        <LargeTitle scrollY={scrollY} title={greeting(user?.name)} />
         {loading ? (
           <Loading heights={[200, 150, 170]} />
         ) : (

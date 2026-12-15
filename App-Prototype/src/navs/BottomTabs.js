@@ -1,10 +1,11 @@
 // Main navigation: Today, then the five sections, in a frosted bar that floats over the content
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../state';
 import { fresh, FONTS, tint } from '../themes';
-import { ChromeContext, focusRing, Header, Icon } from '../ui';
+import { ChromeContext, focusRing, Icon } from '../ui';
+import { NATIVE, SPRING, useReduceMotion, useSolidChrome } from '../motion';
 import { TABS, TabsContext } from '../screens';
 import HomeScreen from '../screens/HomeScreen';
 import ScreenTimeScreen from '../screens/ScreenTimeScreen';
@@ -63,8 +64,32 @@ function FocusPill({ onPress, bottom }) {
   );
 }
 
+// The mint pill behind the active tab. It slides over to the tab you pick instead of jumping there.
+function ActivePill({ index, count, width, color }) {
+  const reduce = useReduceMotion();
+  const x = useRef(new Animated.Value(0)).current;
+  const placed = useRef(false);
+  const slot = (width - 2 - 8) / count; // inside the 1px border and 4px side padding
+  useEffect(() => {
+    if (!width) return;
+    if (!placed.current || reduce) {
+      x.setValue(index * slot);
+      placed.current = true;
+    } else Animated.spring(x, { toValue: index * slot, ...SPRING.move, useNativeDriver: NATIVE }).start();
+  }, [index, slot, reduce]);
+  if (!width) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 4, top: 3, width: slot, height: 54, borderRadius: 27, backgroundColor: color, transform: [{ translateX: x }] }}
+    />
+  );
+}
+
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();
+  const solid = useSolidChrome();
+  const [barWidth, setBarWidth] = useState(0);
   const f = fresh(t); // the new design's tones, for the tab bar and the Today tab
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
@@ -108,6 +133,7 @@ export default function BottomTabs({ onProfile }) {
           {TABS[active].key !== 'focus' && <FocusPill bottom={barHeight + barBottom + 8} onPress={() => goTo('focus')} />}
           <View
             accessibilityRole="tablist"
+            onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
             style={{
               position: 'absolute',
               left: 12,
@@ -121,13 +147,14 @@ export default function BottomTabs({ onProfile }) {
               alignItems: 'center',
               paddingHorizontal: 4,
               borderRadius: 31,
-              backgroundColor: 'rgba(255, 255, 255, 0.78)',
-              backdropFilter: 'blur(20px) saturate(180%)',
+              backgroundColor: solid ? t.surface : 'rgba(255, 255, 255, 0.78)',
+              backdropFilter: solid ? undefined : 'blur(20px) saturate(180%)',
               borderWidth: 1,
-              borderColor: 'rgba(255, 255, 255, 0.7)',
+              borderColor: solid ? t.line : 'rgba(255, 255, 255, 0.7)',
               boxShadow: '0px 10px 30px rgba(23, 114, 106, 0.14), 0px 1px 3px rgba(23, 114, 106, 0.08)',
             }}
           >
+            <ActivePill index={active} count={TABS.length} width={barWidth} color={f.mint} />
             {TABS.map((tab, i) => {
               const on = i === active;
               return (
@@ -138,7 +165,7 @@ export default function BottomTabs({ onProfile }) {
                   aria-selected={on}
                   accessibilityLabel={dot(tab) ? `${tab.title}, study room invite` : tab.title}
                   style={({ focused, pressed }) => [
-                    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, height: 54, borderRadius: 27, backgroundColor: on ? f.mint : 'transparent', opacity: pressed && !on ? 0.6 : 1 },
+                    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, height: 54, borderRadius: 27, backgroundColor: on && !barWidth ? f.mint : 'transparent', opacity: pressed && !on ? 0.6 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] },
                     focusRing(t, focused),
                   ]}
                 >

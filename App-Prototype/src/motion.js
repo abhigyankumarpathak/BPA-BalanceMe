@@ -58,6 +58,7 @@ export const SPRING = {
   move: spring(0.4, 1), // most things: smooth, no overshoot
   press: spring(0.25, 1), // a card or button pressing in and out
   flick: spring(0.35, 0.8), // only after a swipe, when the gesture had momentum
+  sheet: spring(0.35, 1), // sheets sliding up and back down
 };
 
 // Where a flick would come to rest, like a scroll slowing down. velocity in px per second.
@@ -68,3 +69,29 @@ export const rubberband = (over, size, c = 0.55) => (over * size * c) / (size + 
 
 // Animated's native driver isn't on the web
 export const NATIVE = Platform.OS !== 'web';
+
+// True when the phone or browser asks for less see-through layers or more contrast.
+// The frosted bars turn solid then, so text on them stays easy to read.
+export function useSolidChrome() {
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+      const q = window.matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
+      const on = () => setSolid(q.matches);
+      on();
+      q.addEventListener?.('change', on);
+      return () => q.removeEventListener?.('change', on);
+    }
+    let alive = true;
+    AccessibilityInfo.isReduceTransparencyEnabled?.()
+      .then((on) => alive && setSolid(!!on))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.('reduceTransparencyChanged', (on) => setSolid(!!on));
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return solid;
+}
