@@ -266,8 +266,6 @@
     /* The main link stretches over the whole box; other links sit above it */
     .app-box .main-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
     .app-box .over { position: relative; z-index: 1; }
-    .qr { flex: none; padding: 12px; border-radius: 22px; background: var(--accent-soft); }
-    .qr img { display: block; border-radius: 10px; background: #fff; }
     .app-box h2 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -0.025em; }
     .app-box p { margin: 0 0 8px; color: var(--muted); font-size: 0.98rem; }
     .app-box a { color: var(--accent); font-weight: 800; }
@@ -592,12 +590,10 @@
 
   <div class="app-intro" id="app">
     <div class="app-box">
-      <div class="qr"><img src="app-qr.svg" alt="QR code to open the BalanceMe app on your phone" width="132" height="132"></div>
       <div>
         <h2>Try the BalanceMe app</h2>
         <p>Make an account or try the demo, then explore all five screens: screen time, goals, nudges, focus and reflection. Accounts you make are real, and your progress is saved.</p>
         <p><a class="main-link" href="app/">Try it in your browser &rarr;</a></p>
-        <p>On your phone: scan this code, or open <a class="over" href="expo/">bpa-balanceme.onrender.com/expo</a> for step-by-step setup. You can send that link to anyone who wants to try it.</p>
       </div>
     </div>
   </div>
