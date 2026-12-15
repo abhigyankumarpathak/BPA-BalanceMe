@@ -150,8 +150,6 @@ export default function BottomTabs({ onProfile }) {
                   <Text numberOfLines={1} style={{ fontSize: 10.5, letterSpacing: 0.1, fontFamily: on ? FONTS.bold : FONTS.semibold, color: on ? f.primary : t.muted }}>
                     {tab.short}
                   </Text>
-                  {/* the user's pop color as a short bar under the active tab */}
-                  {on && <View style={{ position: 'absolute', bottom: 3, width: 14, height: 3, borderRadius: 2, backgroundColor: t.pop }} />}
                 </Pressable>
               );
             })}

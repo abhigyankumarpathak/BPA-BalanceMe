@@ -66,7 +66,8 @@ function FullScreen({ title, label, icon = 'chevron-back', onClose, children }) 
 // ---- Need to talk? ----
 
 // The way in, made easy to spot: a mint row with a solid icon, like "Badges and rewards" on Goals
-export function SupportRow() {
+// `calm` (the Today tab) drops the pop outline and uses a teal icon, to suit the new design
+export function SupportRow({ calm }) {
   const t = useTheme();
   const { openSupport } = useWellbeing();
   return (
@@ -75,11 +76,11 @@ export function SupportRow() {
       accessibilityRole="button"
       aria-label="Need to talk? Free, private support, 24/7."
       style={({ focused, pressed }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 16, borderRadius: 20, backgroundColor: t.mint, borderWidth: 1.5, borderColor: t.pop, opacity: pressed ? 0.8 : 1 },
+        { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 16, borderRadius: 20, backgroundColor: t.mint, borderWidth: calm ? 0 : 1.5, borderColor: t.pop, opacity: pressed ? 0.8 : 1 },
         focusRing(t, focused),
       ]}
     >
-      <IconBubble name="call" tone="pop" size={20} box={44} />
+      <IconBubble name="call" tone={calm ? 'white' : 'pop'} size={20} box={44} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: FONTS.head, fontSize: 18, color: t.text }}>Need to talk?</Text>
         <T variant="small" style={{ color: t.text }}>Free, private support, 24/7.</T>

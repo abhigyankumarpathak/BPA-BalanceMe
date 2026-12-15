@@ -157,12 +157,12 @@ function ThreeItem({ label, done, spokenLabel, onPress }) {
           borderRadius: 13,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: done ? t.pop : 'transparent',
+          backgroundColor: done ? t.primary : 'transparent',
           borderWidth: done ? 0 : 2,
           borderColor: t.switchOff,
         }}
       >
-        {done && <Icon name="checkmark" size={16} color={t.text} />}
+        {done && <Icon name="checkmark" size={16} color={t.onPrimary} />}
       </View>
       <Text style={{ flex: 1, fontFamily: done ? FONTS.semibold : FONTS.bold, fontSize: 15, color: done ? t.muted : t.text }}>{label}</Text>
     </PressScale>
@@ -290,7 +290,7 @@ function QuickCard({ item, width, onFocus }) {
         label={`${item.title}. ${item.sub}`}
         style={{ height: 148, padding: 18, borderRadius: 24, backgroundColor: t.surface, boxShadow: t.shadow, justifyContent: 'space-between' }}
       >
-        <IconBubble name={item.icon} tone="pop" size={20} box={42} />
+        <IconBubble name={item.icon} size={20} box={42} />
         <View style={{ gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: FONTS.head, fontSize: 18, letterSpacing: -0.2, color: t.text }}>{item.title}</Text>
           <T variant="small" numberOfLines={2}>{item.sub}</T>
@@ -463,7 +463,7 @@ function Home({ chrome }) {
             <QuickStarts items={quick} />
           </>
         )}
-        <SupportRow />
+        <SupportRow calm />
       </Animated.ScrollView>
       <TopBar scrollY={scrollY} chrome={chrome} />
     </View>
