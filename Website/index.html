@@ -290,6 +290,32 @@
     .sec-label i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
     .page h1 { margin-bottom: 28px; }
     .sec-cards { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .sec-hero {
+      position: relative;
+      height: 340px;
+      margin: 0 0 24px;
+      padding-top: 40px;
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 115%, var(--sage-light) 0 34%, transparent 34.5%), linear-gradient(135deg, var(--accent-soft), #f6fbf8);
+      box-shadow: var(--lift-1);
+    }
+    /* a real screen from the app, in a simple phone frame that runs off the bottom edge */
+    .shot { position: relative; width: min(250px, 66%); padding: 9px 9px 0; border-radius: 38px 38px 0 0; background: var(--ink); box-shadow: var(--lift-3); }
+    .shot img { display: block; width: 100%; height: auto; border-radius: 29px 29px 0 0; }
+    /* photo on the right, fading into the mint where the phone sits */
+    .sec-hero.photo { justify-content: flex-start; }
+    .sec-hero .bg { position: absolute; top: 0; bottom: 0; left: 40%; width: 60%; height: 100%; object-fit: cover; object-position: 70% 40%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%); mask-image: linear-gradient(90deg, transparent, #000 18%); }
+    .sec-hero.photo .shot { margin-left: max(6%, calc(20% - 125px)); }
+    .sec-hero .credit { position: absolute; right: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(22, 62, 59, 0.72); color: #fff; font-size: 0.75rem; font-weight: 700; }
+    @media (max-width: 640px) {
+      .sec-hero { height: 300px; padding-top: 32px; }
+      .sec-hero .bg { left: 0; width: 100%; -webkit-mask-image: none; mask-image: none; object-position: 75% 45%; }
+      .sec-hero.photo .shot { margin-left: 6%; }
+    }
     .sec-card { background: var(--surface); border-radius: 24px; padding: 24px; box-shadow: var(--lift-1); }
     .sec-card p { margin: 0; font-size: 1.05rem; line-height: 1.5; color: var(--text); }
     .sec-card.stat b { display: block; font-family: var(--font-head); font-weight: 600; font-size: 3rem; line-height: 1; letter-spacing: -0.03em; color: var(--accent); margin-bottom: 10px; }
@@ -454,6 +480,7 @@
     }
     @media (prefers-contrast: more) {
       .header, .dots, .s-tabs, .app-box, .ph-card, .sec-card { background: #fff; border: 2px solid var(--text); }
+      .sec-hero { border: 2px solid var(--text); }
     }
   </style>
 </head>
@@ -613,6 +640,7 @@
     <section class="page" id="s2" data-name="Screen time" aria-labelledby="s2-title">
       <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span class="label">Screen time</span></div>
       <h1 id="s2-title">Know your screen time</h1>
+      <figure class="sec-hero"><div class="shot"><img src="img/app-screen-time.jpg" alt="The Screen Time screen in the BalanceMe app, showing 3 hours 15 minutes used out of a 3 hour 30 minute plan" width="780" height="1100" loading="lazy"></div></figure>
       <ul class="sec-cards">
         <li class="sec-card"><p>See how much screen time you intend to spend</p></li>
         <li class="sec-card"><p>Compare your plan with the time you actually spend</p></li>
@@ -623,6 +651,7 @@
     <section class="page" id="s3" data-name="Goals" aria-labelledby="s3-title">
       <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></i><span class="label">Goals</span></div>
       <h1 id="s3-title">Goals that flex</h1>
+      <figure class="sec-hero"><div class="shot"><img src="img/app-goals.jpg" alt="The Goals screen in the BalanceMe app, showing a stack of stones at level 4 and today's three check-offs" width="780" height="1100" loading="lazy"></div></figure>
       <ul class="sec-cards">
         <li class="sec-card"><p>Build habits that fit your life, not the other way around</p></li>
         <li class="sec-card"><p>Choose small goals connected to something you genuinely care about, then build on them</p></li>
@@ -644,6 +673,11 @@
     <section class="page" id="s5" data-name="Focus" aria-labelledby="s5-title">
       <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M9 2.5h6"/></svg></i><span class="label">Focus</span></div>
       <h1 id="s5-title">Find your focus</h1>
+      <figure class="sec-hero photo">
+        <img class="bg" src="img/focus-photo.jpg" alt="A student studying at a desk with a laptop and an open notebook" width="1400" height="1225" loading="lazy">
+        <div class="shot"><img src="img/app-focus.jpg" alt="The Focus Mode screen in the BalanceMe app, with a 25 minute timer and sound choices" width="780" height="1100" loading="lazy"></div>
+        <figcaption class="credit">Photo: Berna on Pexels</figcaption>
+      </figure>
       <ul class="sec-cards">
         <li class="sec-card"><p>Set a timer for a short session to help you concentrate on what matters</p></li>
         <li class="sec-card"><p>Listen to background sounds that help you focus on your work</p></li>
@@ -654,6 +688,7 @@
     <section class="page" id="s6" data-name="Reflection" aria-labelledby="s6-title">
       <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></i><span class="label">Reflection</span></div>
       <h1 id="s6-title">Check in with yourself</h1>
+      <figure class="sec-hero"><div class="shot"><img src="img/app-reflection.jpg" alt="The Reflection screen in the BalanceMe app, showing what helps your mood and a week of mood next to screen time" width="780" height="1100" loading="lazy"></div></figure>
       <ul class="sec-cards">
         <li class="sec-card"><p>Quickly record how you're feeling and make space to check in with yourself</p></li>
         <li class="sec-card"><p>See your mood alongside your screen time</p></li>
