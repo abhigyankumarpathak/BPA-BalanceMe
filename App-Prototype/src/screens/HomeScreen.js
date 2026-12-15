@@ -3,8 +3,8 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { useApp, useTheme } from '../state';
-import { FONTS } from '../themes';
+import { ThemeContext, useApp, useTheme } from '../state';
+import { fresh, FONTS } from '../themes';
 import { Avatar, Card, ChromeContext, focusRing, goToWebsite, HeaderButton, Icon, IconBubble, Loading, Row, SPACE, T, Toast } from '../ui';
 import { easeOut, NATIVE, project, rubberband, SPRING, useElapsed, useReduceMotion } from '../motion';
 import { lastSevenDays, todayKey } from '../dates';
@@ -66,9 +66,9 @@ function TopBar({ scrollY, chrome }) {
           right: 0,
           bottom: 0,
           opacity: material,
-          backgroundColor: 'rgba(247, 246, 241, 0.78)',
+          backgroundColor: t.glass,
           backdropFilter: 'blur(20px) saturate(180%)',
-          boxShadow: '0px 6px 16px -10px rgba(22, 64, 61, 0.18)',
+          boxShadow: '0px 6px 16px -10px rgba(27, 106, 98, 0.2)',
         }}
       />
       <Row gap={10} style={{ flex: 1, paddingHorizontal: SPACE.page }}>
@@ -411,7 +411,17 @@ function QuickStarts({ items }) {
 
 // ---- The screen ----
 
-export default function HomeScreen({ chrome }) {
+// The new design's softer tones, for everything drawn on this tab
+export default function HomeScreen(props) {
+  const base = useTheme();
+  return (
+    <ThemeContext.Provider value={fresh(base)}>
+      <Home {...props} />
+    </ThemeContext.Provider>
+  );
+}
+
+function Home({ chrome }) {
   const t = useTheme();
   const { user, settings } = useApp();
   const { goTo } = useTabs();

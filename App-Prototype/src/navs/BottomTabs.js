@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../state';
-import { FONTS, tint } from '../themes';
+import { fresh, FONTS, tint } from '../themes';
 import { ChromeContext, focusRing, Header, Icon } from '../ui';
 import { TABS, TabsContext } from '../screens';
 import HomeScreen from '../screens/HomeScreen';
@@ -65,6 +65,7 @@ function FocusPill({ onPress, bottom }) {
 
 export default function BottomTabs({ onProfile }) {
   const t = useTheme();
+  const f = fresh(t); // the new design's tones, for the tab bar and the Today tab
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
   const Tab = SCREENS[TABS[active].key];
@@ -102,7 +103,7 @@ export default function BottomTabs({ onProfile }) {
   return (
     <TabsContext.Provider value={{ goTo }}>
       <ChromeContext.Provider value={{ bottom: chromeBottom }}>
-        <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+        <View style={{ flex: 1, backgroundColor: isHome ? f.bg : t.bg, paddingTop: insets.top }}>
           {!isHome && <Header onProfile={onProfile} onMinute={chrome.onMinute} xp={chrome.xp} dot={chrome.dot} />}
           <Tab key={active} tab={TABS[active]} intent={intent} chrome={chrome} />
           {TABS[active].key !== 'focus' && <FocusPill bottom={barHeight + barBottom + 8} onPress={() => goTo('focus')} />}
@@ -125,7 +126,7 @@ export default function BottomTabs({ onProfile }) {
               backdropFilter: 'blur(20px) saturate(180%)',
               borderWidth: 1,
               borderColor: 'rgba(255, 255, 255, 0.7)',
-              boxShadow: '0px 10px 30px rgba(22, 64, 61, 0.14), 0px 1px 3px rgba(22, 64, 61, 0.08)',
+              boxShadow: '0px 10px 30px rgba(27, 106, 98, 0.14), 0px 1px 3px rgba(27, 106, 98, 0.08)',
             }}
           >
             {TABS.map((tab, i) => {
@@ -138,15 +139,15 @@ export default function BottomTabs({ onProfile }) {
                   aria-selected={on}
                   accessibilityLabel={dot(tab) ? `${tab.title}, study room invite` : tab.title}
                   style={({ focused, pressed }) => [
-                    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, height: 54, borderRadius: 27, backgroundColor: on ? t.mint : 'transparent', opacity: pressed && !on ? 0.6 : 1 },
+                    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, height: 54, borderRadius: 27, backgroundColor: on ? f.mint : 'transparent', opacity: pressed && !on ? 0.6 : 1 },
                     focusRing(t, focused),
                   ]}
                 >
                   <View>
-                    <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={21} color={on ? t.primary : t.muted} />
+                    <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={21} color={on ? f.primary : t.muted} />
                     {dot(tab) && <View style={{ position: 'absolute', right: -6, top: -2, width: 11, height: 11, borderRadius: 6, backgroundColor: t.pop, borderWidth: 2, borderColor: t.surface }} />}
                   </View>
-                  <Text numberOfLines={1} style={{ fontSize: 10.5, letterSpacing: 0.1, fontFamily: on ? FONTS.bold : FONTS.semibold, color: on ? t.primary : t.muted }}>
+                  <Text numberOfLines={1} style={{ fontSize: 10.5, letterSpacing: 0.1, fontFamily: on ? FONTS.bold : FONTS.semibold, color: on ? f.primary : t.muted }}>
                     {tab.short}
                   </Text>
                   {/* the user's pop color as a short bar under the active tab */}
