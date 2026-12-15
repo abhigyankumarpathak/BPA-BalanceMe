@@ -104,7 +104,6 @@ export default function BottomTabs({ onProfile }) {
     <TabsContext.Provider value={{ goTo }}>
       <ChromeContext.Provider value={{ bottom: chromeBottom }}>
         <View style={{ flex: 1, backgroundColor: isHome ? f.bg : t.bg, paddingTop: insets.top }}>
-          {!isHome && <Header onProfile={onProfile} onMinute={chrome.onMinute} xp={chrome.xp} dot={chrome.dot} />}
           <Tab key={active} tab={TABS[active]} intent={intent} chrome={chrome} />
           {TABS[active].key !== 'focus' && <FocusPill bottom={barHeight + barBottom + 8} onPress={() => goTo('focus')} />}
           <View

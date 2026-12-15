@@ -6,7 +6,8 @@ import { Pressable, Text, View } from 'react-native';
 import { FEELINGS, HELP_DAYS, MAX_FEELINGS, MAX_NOTE, whatHelps } from '../../convex/options';
 import { SLOW_SAVE, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, ErrorText, Field, focusRing, Icon, Loading, MoodPicker, Row, Screen, ScreenIntro, Skeleton, T, TextButton } from '../ui';
+import { Button, Card, Chip, ChipRow, ErrorText, Field, focusRing, Icon, Loading, MoodPicker, Row, Skeleton, T, TextButton } from '../ui';
+import TabScreen from './TabScreen';
 import { rewardMessage, useShowXp } from '../progress';
 import { SupportCard, SupportRow, useWellbeing } from '../wellbeing';
 import { useTabs } from '.';
@@ -311,13 +312,12 @@ function HelpsCard({ today }) {
   );
 }
 
-export default function ReflectionScreen({ tab }) {
+export default function ReflectionScreen({ tab, chrome }) {
   const today = todayKey();
   const days = lastSevenDays(today);
   const moods = useMoods(days[0], today);
   return (
-    <Screen>
-      <ScreenIntro title={tab.title} desc={tab.desc} />
+    <TabScreen tab={tab} chrome={chrome}>
       {moods === undefined ? (
         <Loading heights={[300]} />
       ) : (
@@ -335,6 +335,6 @@ export default function ReflectionScreen({ tab }) {
           <RecapCard today={today} />
         </>
       )}
-    </Screen>
+    </TabScreen>
   );
 }

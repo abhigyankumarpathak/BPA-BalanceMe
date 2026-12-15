@@ -5,7 +5,8 @@ import Svg, { Circle, Line } from 'react-native-svg';
 import { MAX_LOG_MINUTES, TRIGGERS } from '../../convex/options';
 import { SLOW_SAVE, useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, PlanLegend, Row, Screen, ScreenIntro, Segmented, Sheet, T, TextButton, Toast } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorText, focusRing, Group, Icon, Loading, PlanLegend, Row, Segmented, Sheet, T, TextButton, Toast } from '../ui';
+import TabScreen from './TabScreen';
 import { easeOut, useElapsed } from '../motion';
 import { dayName, dayShort, lastSevenDays, todayKey } from '../dates';
 import { useSaveScreenLog, useScreenLogs } from '../data';
@@ -381,7 +382,7 @@ function LogSheet({ visible, existing, plan, date, onClose, onSaved }) {
   );
 }
 
-export default function ScreenTimeScreen({ tab, intent }) {
+export default function ScreenTimeScreen({ tab, intent, chrome }) {
   const t = useTheme();
   const { settings } = useApp();
   const today = todayKey();
@@ -407,8 +408,7 @@ export default function ScreenTimeScreen({ tab, intent }) {
   const log = logs?.[today];
 
   return (
-    <Screen>
-      <ScreenIntro title={tab.title} desc={tab.desc} />
+    <TabScreen tab={tab} chrome={chrome}>
       {logs === undefined ? (
         <Loading heights={[360, 330]} />
       ) : (
@@ -442,6 +442,6 @@ export default function ScreenTimeScreen({ tab, intent }) {
         }}
       />
       <Toast message={toast} onDone={() => setToast(null)} />
-    </Screen>
+    </TabScreen>
   );
 }

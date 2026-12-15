@@ -4,7 +4,8 @@ import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native'
 import { BEDTIMES, MAX_SWAP_TITLE, NUDGE_MINUTES, SWAP_MINUTES } from '../../convex/options';
 import { useApp, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, LinkRow, Loading, Row, SAVE_ERROR, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, IconBubble, LinkRow, Loading, Row, SAVE_ERROR, SectionHeader, Segmented, Sheet, T, TextButton, Toast, ToggleRow } from '../ui';
+import TabScreen from './TabScreen';
 import { useReduceMotion } from '../motion';
 import { addDays, dateKey, dayShort, fromKey, todayKey, weekStart } from '../dates';
 import { useAddWin, useCheers, useNudges, useSwapActions, useSwapIdeas, useWins } from '../data';
@@ -431,12 +432,11 @@ function CheersRow() {
   );
 }
 
-export default function NudgesScreen({ tab }) {
+export default function NudgesScreen({ tab, chrome }) {
   const nudge = useNudge();
   const [toast, setToast] = useState(null);
   return (
-    <Screen>
-      <ScreenIntro title={tab.title} desc={tab.desc} />
+    <TabScreen tab={tab} chrome={chrome}>
       <Card tone="mint">
         <View style={{ gap: 4 }}>
           <T variant="h2" accessibilityRole="header">What a check-in looks like</T>
@@ -450,6 +450,6 @@ export default function NudgesScreen({ tab }) {
       <SettingsCard />
       <SwapIdeas onToast={setToast} />
       <Toast message={toast?.text ?? toast} tone={toast?.tone} onDone={() => setToast(null)} />
-    </Screen>
+    </TabScreen>
   );
 }

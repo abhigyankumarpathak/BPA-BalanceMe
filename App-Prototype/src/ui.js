@@ -126,6 +126,7 @@ export function Button({ title, onPress, variant = 'primary', icon, iconRight, d
           justifyContent: 'center',
           gap: 8,
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+          transform: [{ scale: pressed && !disabled ? 0.97 : 1 }],
           boxShadow: variant === 'primary' && !disabled ? '0px 4px 12px rgba(31, 95, 91, 0.18)' : undefined,
         },
         focusRing(t, focused),

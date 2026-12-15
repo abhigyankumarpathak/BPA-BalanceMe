@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { BADGES, badgeName, LEVEL_REWARDS, MAX_GOAL_TITLE, MAX_GOAL_WHY, MAX_GOALS } from '../../convex/options';
 import { useTheme } from '../state';
-import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, Progress, QuietRow, Row, Screen, ScreenIntro, Segmented, Sheet, T, Toast } from '../ui';
+import { Button, Card, Chip, Divider, ErrorNote, ErrorText, Field, focusRing, Group, Icon, LinkRow, Loading, Progress, QuietRow, Row, Segmented, Sheet, T, Toast } from '../ui';
+import TabScreen from './TabScreen';
 import { addDays, dateKey, todayKey, weekStart } from '../dates';
 import { useGoalActions, useGoals } from '../data';
 import { levelProgress, useBadges, useProgress, useProgressScreen, useRewardText, useShowXp } from '../progress';
@@ -45,12 +46,12 @@ function DayItem({ label, done, spokenLabel, onPress }) {
           borderRadius: 16,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: done ? t.pop : 'transparent',
+          backgroundColor: done ? t.primary : 'transparent',
           borderWidth: done ? 0 : 2,
           borderColor: t.switchOff,
         }}
       >
-        {done && <Icon name="checkmark" size={18} color={t.text} />}
+        {done && <Icon name="checkmark" size={18} color={t.onPrimary} />}
       </View>
       <T variant="small" style={{ color: t.text, textAlign: 'center' }}>{label}</T>
     </Pressable>
@@ -332,7 +333,7 @@ function GoalSheet({ visible, goal, onClose, onDone }) {
   );
 }
 
-export default function GoalsScreen({ tab }) {
+export default function GoalsScreen({ tab, chrome }) {
   const t = useTheme();
   const today = todayKey();
   const from = weekStart(today);
@@ -369,8 +370,7 @@ export default function GoalsScreen({ tab }) {
   const full = goals && goals.length >= MAX_GOALS;
 
   return (
-    <Screen>
-      <ScreenIntro title={tab.title} desc={tab.desc} />
+    <TabScreen tab={tab} chrome={chrome}>
       {goals === undefined || progress === undefined ? (
         <Loading heights={[200, 160, 160]} />
       ) : (
@@ -409,6 +409,6 @@ export default function GoalsScreen({ tab }) {
       />
       <StepSheet visible={step} onClose={() => setStep(false)} />
       <Toast message={toast} onDone={() => setToast(null)} />
-    </Screen>
+    </TabScreen>
   );
 }

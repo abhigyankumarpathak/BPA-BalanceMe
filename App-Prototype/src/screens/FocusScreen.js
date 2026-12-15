@@ -5,7 +5,8 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { FOCUS_LENGTHS, ROOM_BACKDROPS, ROOM_STALE_MS, styleLevel } from '../../convex/options';
 import { ThemeContext, useApp, useOffline, useTheme } from '../state';
 import { FONTS } from '../themes';
-import { Button, Card, Chip, ChipRow, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, Screen, ScreenIntro, SectionHeader, Segmented, Sheet, Skeleton, T, TextButton } from '../ui';
+import { Button, Card, Chip, ChipRow, Divider, ErrorNote, Group, IconBubble, Loading, QuietRow, Row, SectionHeader, Segmented, Sheet, Skeleton, T, TextButton } from '../ui';
+import TabScreen from './TabScreen';
 import { useReduceMotion } from '../motion';
 import { todayKey } from '../dates';
 import { useFocusSessions, useFriends, useInvites, useRoom, useRoomActions, useRooms } from '../data';
@@ -530,7 +531,7 @@ function RoomView() {
   );
 }
 
-export default function FocusScreen({ tab }) {
+export default function FocusScreen({ tab, chrome }) {
   const focus = useFocus();
   const { session } = focus;
   const active = session.phase === 'running' || session.phase === 'paused';
@@ -579,22 +580,20 @@ export default function FocusScreen({ tab }) {
   // In a study room, the room takes the timer's place until you leave
   if (focus.room) {
     return (
-      <Screen>
-        <ScreenIntro title={tab.title} desc={tab.desc} />
+      <TabScreen tab={tab} chrome={chrome}>
         <RoomView />
         <TodayRow />
-      </Screen>
+      </TabScreen>
     );
   }
 
   return (
-    <Screen>
-      <ScreenIntro title={tab.title} desc={tab.desc} />
+    <TabScreen tab={tab} chrome={chrome}>
       {session.phase === 'break' ? <BreakCard /> : timer}
       <TodayRow />
       {/* Rooms are for when you're not already in a session of your own */}
       {session.phase === 'idle' && <StudyRooms />}
       <EndSheet visible={ending && active} onClose={() => setEnding(false)} />
-    </Screen>
+    </TabScreen>
   );
 }

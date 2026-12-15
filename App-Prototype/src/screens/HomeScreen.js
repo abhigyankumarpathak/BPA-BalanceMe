@@ -14,7 +14,7 @@ import { useWellbeing, SupportRow } from '../wellbeing';
 import { fmt, MOODS, spoken } from '../mockData';
 import { useTabs } from '.';
 
-const BAR = 56;
+export const BAR = 56;
 
 function greeting(name) {
   const h = new Date().getHours();
@@ -49,7 +49,7 @@ export function PressScale({ onPress, onFocus, children, style, label, role = 'b
 
 // ---- Top bar ----
 
-function TopBar({ scrollY, chrome }) {
+export function TopBar({ scrollY, chrome, title = 'Today' }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   // The frosted layer and the small title fade in once content starts to slide under the bar
@@ -76,9 +76,10 @@ function TopBar({ scrollY, chrome }) {
           accessibilityElementsHidden
           importantForAccessibility="no"
           aria-hidden
+          numberOfLines={1}
           style={{ flex: 1, opacity: small, fontFamily: FONTS.head, fontSize: 18, letterSpacing: -0.2, color: t.text }}
         >
-          Today
+          {title}
         </Animated.Text>
         {Platform.OS === 'web' && width <= 500 && <HeaderButton icon="globe-outline" label="Back to the website" onPress={goToWebsite} />}
         <HeaderButton icon="heart-outline" label="Take a minute" onPress={chrome.onMinute} />

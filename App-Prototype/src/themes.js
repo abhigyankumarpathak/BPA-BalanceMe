@@ -4,13 +4,13 @@
 // teal on white 7.4, teal on mint 6.3, white on teal 7.4.
 
 export const THEME = {
-  bg: '#f7f6f1', // cream
+  bg: '#eef5f1', // misty mint
   surface: '#ffffff', // cards
   text: '#16403d', // deep pine, same as the logo
   muted: '#4a6461',
-  primary: '#1f5f5b', // teal: buttons, links, active tab, charts
+  primary: '#17726a', // teal: buttons, links, active tab, charts
   onPrimary: '#ffffff',
-  mint: '#e3f0e8', // soft fill
+  mint: '#d6eee3', // soft fill
   ink: '#163e3b', // dark background
   sage: '#7fb89e', // charts and decoration only (too light for text)
   sageLight: '#9ccbb4',
@@ -19,13 +19,14 @@ export const THEME = {
   peachSoft: tint('#f2a65a', 0.25), // soft peach fill (#fce9d6)
   orange: '#c4621f', // "Me" orange, large text only
   orangeText: '#b5561a', // orange for small text
-  line: '#e2e6de', // borders
+  line: '#d6e5de', // borders
   placeholder: '#eaefe9', // placeholder fill
   hint: tint('#4a6461', 0.9), // muted, a little lighter: placeholder text in fields (#5c7471, 5.0 on white)
   switchOff: tint('#4a6461', 0.8), // muted, lighter: off switch track (#6e8381, 4.0 on white)
   error: '#b42318',
   radius: 20,
-  shadow: '0px 6px 20px rgba(22, 64, 61, 0.07)',
+  shadow: '0px 8px 24px rgba(23, 114, 106, 0.1)',
+  glass: 'rgba(238, 245, 241, 0.8)',
 };
 
 // Colors from the logo kit, used for the logo and the stone drawings

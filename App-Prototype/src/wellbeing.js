@@ -67,7 +67,7 @@ function FullScreen({ title, label, icon = 'chevron-back', onClose, children }) 
 
 // The way in, made easy to spot: a mint row with a solid icon, like "Badges and rewards" on Goals
 // `calm` (the Today tab) drops the pop outline and uses a teal icon, to suit the new design
-export function SupportRow({ calm }) {
+export function SupportRow({ calm = true }) {
   const t = useTheme();
   const { openSupport } = useWellbeing();
   return (
