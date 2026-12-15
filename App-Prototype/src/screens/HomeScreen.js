@@ -68,7 +68,7 @@ function TopBar({ scrollY, chrome }) {
           opacity: material,
           backgroundColor: t.glass,
           backdropFilter: 'blur(20px) saturate(180%)',
-          boxShadow: '0px 6px 16px -10px rgba(27, 106, 98, 0.2)',
+          boxShadow: '0px 6px 16px -10px rgba(23, 114, 106, 0.2)',
         }}
       />
       <Row gap={10} style={{ flex: 1, paddingHorizontal: SPACE.page }}>

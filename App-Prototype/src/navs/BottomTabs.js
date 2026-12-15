@@ -126,7 +126,7 @@ export default function BottomTabs({ onProfile }) {
               backdropFilter: 'blur(20px) saturate(180%)',
               borderWidth: 1,
               borderColor: 'rgba(255, 255, 255, 0.7)',
-              boxShadow: '0px 10px 30px rgba(27, 106, 98, 0.14), 0px 1px 3px rgba(27, 106, 98, 0.08)',
+              boxShadow: '0px 10px 30px rgba(23, 114, 106, 0.14), 0px 1px 3px rgba(23, 114, 106, 0.08)',
             }}
           >
             {TABS.map((tab, i) => {

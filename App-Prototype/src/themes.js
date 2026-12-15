@@ -66,14 +66,15 @@ export function tint(hex, amount) {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
-// Slightly cooler, clearer tones for the new design (the Today tab and the floating tab bar only).
-// Text and the logo colors stay the same. Contrast: muted on bg 5.9, teal on white 6.4, teal on mint 5.4, pine on mint 9.7.
+// Cooler, clearer tones for the new design (the Today tab, the floating tab bar and the website).
+// Text and the logo colors stay the same. Contrast: muted on bg 5.8, teal on white 5.8, teal on bg 5.2,
+// teal on mint 4.7, pine on mint 9.4. Small orange text isn't used on these parts (4.4 on this bg).
 export const FRESH = {
-  bg: '#f3f7f5', // misty mint-white instead of warm cream, so the frosted bars read cleanly
-  mint: '#dff0e8',
-  primary: '#1b6a62',
-  line: '#dfe8e3',
-  shadow: '0px 8px 24px rgba(27, 106, 98, 0.08)',
-  glass: 'rgba(243, 247, 245, 0.78)', // the frosted top bar, made from bg
+  bg: '#eef5f1', // misty mint instead of warm cream, so the frosted bars read cleanly
+  mint: '#d6eee3',
+  primary: '#17726a',
+  line: '#d6e5de',
+  shadow: '0px 8px 24px rgba(23, 114, 106, 0.1)',
+  glass: 'rgba(238, 245, 241, 0.8)', // the frosted top bar, made from bg
 };
 export const fresh = (t) => ({ ...t, ...FRESH });
