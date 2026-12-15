@@ -4,11 +4,18 @@ import { createContext, useContext } from 'react';
 export const TabsContext = createContext({ goTo: () => {} });
 export const useTabs = () => useContext(TabsContext);
 
-// The five required sections, in tab order
+// Today (home), then the five required sections, in tab order
 export const TABS = [
   {
+    key: 'home',
+    short: 'Today',
+    title: 'Today',
+    desc: 'Your day at a glance.',
+    icon: 'sunny',
+  },
+  {
     key: 'screen-time',
-    short: 'Screen Time',
+    short: 'Screen',
     title: 'Screen Time',
     desc: 'Your day next to your plan, no judgment.',
     icon: 'time',
@@ -36,7 +43,7 @@ export const TABS = [
   },
   {
     key: 'reflection',
-    short: 'Reflection',
+    short: 'Reflect',
     title: 'Reflection & Insights',
     desc: "How you're really doing, and what helps.",
     icon: 'heart',

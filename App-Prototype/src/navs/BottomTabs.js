@@ -1,11 +1,12 @@
-// Main navigation: a calm bottom tab bar with the five sections
+// Main navigation: Today, then the five sections, in a frosted bar that floats over the content
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../state';
 import { FONTS, tint } from '../themes';
-import { focusRing, Header, Icon } from '../ui';
+import { ChromeContext, focusRing, Header, Icon } from '../ui';
 import { TABS, TabsContext } from '../screens';
+import HomeScreen from '../screens/HomeScreen';
 import ScreenTimeScreen from '../screens/ScreenTimeScreen';
 import ReflectionScreen from '../screens/ReflectionScreen';
 import GoalsScreen from '../screens/GoalsScreen';
@@ -17,6 +18,7 @@ import { useWellbeing } from '../wellbeing';
 import { useInvites, useRequestCount } from '../data';
 
 const SCREENS = {
+  home: HomeScreen,
   'screen-time': ScreenTimeScreen,
   goals: GoalsScreen,
   nudges: NudgesScreen,
@@ -25,7 +27,7 @@ const SCREENS = {
 };
 
 // Small pill above the tab bar while a focus session runs and you're on another tab
-function FocusPill({ onPress }) {
+function FocusPill({ onPress, bottom }) {
   const t = useTheme();
   const focus = useFocus();
   const { phase } = focus.session;
@@ -42,13 +44,13 @@ function FocusPill({ onPress }) {
     spokenText = `${phase === 'paused' ? 'Paused' : 'Focusing'}, ${Math.ceil(focus.leftMs(now) / 60000)} minutes left. Go to Focus.`;
   } else return null;
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 8, backgroundColor: t.bg }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom, alignItems: 'center' }}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={spokenText}
         style={({ focused }) => [
-          { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, borderRadius: 999, backgroundColor: t.ink },
+          { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, borderRadius: 999, backgroundColor: t.ink, boxShadow: '0px 6px 18px rgba(22, 64, 61, 0.22)' },
           focusRing(t, focused),
         ]}
       >
@@ -82,59 +84,79 @@ export default function BottomTabs({ onProfile }) {
       : null;
   const requests = useRequestCount();
   // A room invite puts a dot on the Focus tab
-  const inRoom = !!useFocus().room;
+  const focusState = useFocus();
+  const inRoom = !!focusState.room;
   const invited = useInvites(useNow(true, 15000)).length > 0 && !inRoom;
   const label = (xp?.label || 'Open profile.') + (requests ? ` ${requests} friend request${requests === 1 ? '' : 's'}.` : '');
 
   const dot = (tab) => tab.key === 'focus' && active !== TABS.indexOf(tab) && invited;
 
+  // The bar floats a little above the bottom edge; screens leave this much room under their last card
+  const barHeight = 62;
+  const barBottom = Math.max(12, insets.bottom + 4);
+  const focusOn = TABS[active].key !== 'focus' && (inRoom || ['running', 'paused'].includes(focusState.session.phase));
+  const chromeBottom = barHeight + barBottom + (focusOn ? 56 : 0);
+  const isHome = TABS[active].key === 'home';
+  const chrome = { onProfile, onMinute: () => openMinute(), xp: { progress: xp?.progress, label }, dot: requests > 0 };
+
   return (
     <TabsContext.Provider value={{ goTo }}>
-      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-        <Header onProfile={onProfile} onMinute={() => openMinute()} xp={{ progress: xp?.progress, label }} dot={requests > 0} />
-        <Tab key={active} tab={TABS[active]} intent={intent} />
-        {TABS[active].key !== 'focus' && <FocusPill onPress={() => goTo('focus')} />}
-        <View
-          accessibilityRole="tablist"
-          style={{
-            flexDirection: 'row',
-            backgroundColor: t.surface,
-            borderTopWidth: 1,
-            borderColor: t.line,
-            paddingBottom: insets.bottom + 6,
-            boxShadow: '0px -4px 20px rgba(22, 64, 61, 0.05)',
-          }}
-        >
-          {TABS.map((tab, i) => {
-            const on = i === active;
-            return (
-              <Pressable
-                key={tab.key}
-                onPress={() => setActive(i)}
-                accessibilityRole="tab"
-                aria-selected={on}
-                accessibilityLabel={dot(tab) ? `${tab.title}, study room invite` : tab.title}
-                style={({ focused }) => [
-                  { flex: 1, alignItems: 'center', gap: 4, minHeight: 56, paddingTop: 8 },
-                  focusRing(t, focused),
-                ]}
-              >
-                {/* Active tab: a soft pill in the user's pop color */}
-                <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 999, backgroundColor: on ? t.mint : 'transparent', borderWidth: 1.5, borderColor: on ? t.pop : 'transparent' }}>
-                  <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={22} color={on ? t.primary : t.muted} />
-                  {dot(tab) && <View style={{ position: 'absolute', right: 8, top: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: t.pop, borderWidth: 2, borderColor: t.surface }} />}
-                </View>
-                <Text
-                  numberOfLines={1}
-                  style={{ fontSize: 11, fontFamily: on ? FONTS.bold : FONTS.semibold, color: on ? t.primary : t.muted }}
+      <ChromeContext.Provider value={{ bottom: chromeBottom }}>
+        <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
+          {!isHome && <Header onProfile={onProfile} onMinute={chrome.onMinute} xp={chrome.xp} dot={chrome.dot} />}
+          <Tab key={active} tab={TABS[active]} intent={intent} chrome={chrome} />
+          {TABS[active].key !== 'focus' && <FocusPill bottom={barHeight + barBottom + 8} onPress={() => goTo('focus')} />}
+          <View
+            accessibilityRole="tablist"
+            style={{
+              position: 'absolute',
+              left: 12,
+              right: 12,
+              bottom: barBottom,
+              height: barHeight,
+              maxWidth: 520,
+              alignSelf: 'center',
+              marginHorizontal: 'auto',
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 4,
+              borderRadius: 31,
+              backgroundColor: 'rgba(255, 255, 255, 0.78)',
+              backdropFilter: 'blur(20px) saturate(180%)',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 255, 255, 0.7)',
+              boxShadow: '0px 10px 30px rgba(22, 64, 61, 0.14), 0px 1px 3px rgba(22, 64, 61, 0.08)',
+            }}
+          >
+            {TABS.map((tab, i) => {
+              const on = i === active;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setActive(i)}
+                  accessibilityRole="tab"
+                  aria-selected={on}
+                  accessibilityLabel={dot(tab) ? `${tab.title}, study room invite` : tab.title}
+                  style={({ focused, pressed }) => [
+                    { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, height: 54, borderRadius: 27, backgroundColor: on ? t.mint : 'transparent', opacity: pressed && !on ? 0.6 : 1 },
+                    focusRing(t, focused),
+                  ]}
                 >
-                  {tab.short}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <View>
+                    <Icon name={on ? tab.icon : `${tab.icon}-outline`} size={21} color={on ? t.primary : t.muted} />
+                    {dot(tab) && <View style={{ position: 'absolute', right: -6, top: -2, width: 11, height: 11, borderRadius: 6, backgroundColor: t.pop, borderWidth: 2, borderColor: t.surface }} />}
+                  </View>
+                  <Text numberOfLines={1} style={{ fontSize: 10.5, letterSpacing: 0.1, fontFamily: on ? FONTS.bold : FONTS.semibold, color: on ? t.primary : t.muted }}>
+                    {tab.short}
+                  </Text>
+                  {/* the user's pop color as a short bar under the active tab */}
+                  {on && <View style={{ position: 'absolute', bottom: 3, width: 14, height: 3, borderRadius: 2, backgroundColor: t.pop }} />}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-      </View>
+      </ChromeContext.Provider>
     </TabsContext.Provider>
   );
 }

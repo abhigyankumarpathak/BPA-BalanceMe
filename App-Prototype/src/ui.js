@@ -33,12 +33,16 @@ export const focusRing = (t, focused) =>
 // One spacing scale for every screen: page edge 20, 16 between cards, 20 inside a card, 12 between things in a card
 export const SPACE = { page: 20, gap: 16, card: 20, inner: 12 };
 
+// Room the floating tab bar takes at the bottom, so the last card can scroll clear of it
+export const ChromeContext = createContext({ bottom: 0 });
+
 export function Screen({ children, style }) {
   const t = useTheme();
+  const { bottom } = useContext(ChromeContext);
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={[{ padding: SPACE.page, paddingTop: 8, paddingBottom: 40, gap: SPACE.gap }, style]}
+      contentContainerStyle={[{ padding: SPACE.page, paddingTop: 8, paddingBottom: bottom + 40, gap: SPACE.gap }, style]}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -704,6 +708,7 @@ export function Sheet({ visible, title, onClose, children }) {
 // Short message at the bottom of the screen that goes away by itself
 export function Toast({ message, onDone, tone }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
@@ -714,7 +719,7 @@ export function Toast({ message, onDone, tone }) {
   if (!message) return null;
   return (
     <Portal>
-      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', padding: 20, paddingBottom: 100 }]}>
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center', padding: 20, paddingBottom: insets.bottom + 108 }]}>
         <View
           role="status"
           aria-live="polite"
