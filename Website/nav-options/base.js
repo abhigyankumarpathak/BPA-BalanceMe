@@ -16,7 +16,8 @@ const mode = body.dataset.mode || "pages";
 
 // Build placeholder sections
 const content = document.getElementById("content");
-for (let i = 1; i <= SECTION_COUNT; i++) {
+// pages that already have their own sections keep them
+for (let i = 1; content && !content.children.length && i <= SECTION_COUNT; i++) {
   const section = document.createElement("section");
   section.className = "page";
   section.id = "s" + i;

@@ -286,6 +286,22 @@
     .reveal { opacity: 0; transform: translateY(24px) scale(0.98); transition: opacity 0.6s var(--settle), transform 0.8s var(--settle); }
     .reveal.is-in { opacity: 1; transform: none; }
 
+    /* ---------- Sections ---------- */
+    body[data-mode="scroll"] .page { min-height: 0; padding-bottom: 24px; }
+    .sec-label { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .sec-label i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+    .page h1 { margin-bottom: 28px; }
+    .sec-cards { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .sec-card { background: var(--surface); border-radius: 24px; padding: 24px; box-shadow: var(--lift-1); }
+    .sec-card p { margin: 0; font-size: 1.05rem; line-height: 1.5; color: var(--text); }
+    .sec-card.stat b { display: block; font-family: var(--font-head); font-weight: 600; font-size: 3rem; line-height: 1; letter-spacing: -0.03em; color: var(--accent); margin-bottom: 10px; }
+    .sec-note { margin: 0 0 12px; padding: 18px 22px; border-radius: 20px; background: var(--accent-soft); font-weight: 700; font-size: 1.05rem; }
+    .source { margin: 0 0 12px; font-size: 0.85rem; color: var(--muted); }
+    .source a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+    .sec-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-weight: 800; }
+    .sec-link span { transition: transform 0.25s var(--settle); }
+    .sec-link:hover span { transform: translateX(3px); }
+
     /* ---------- Dot navigation ---------- */
     .dots {
       position: fixed;
@@ -439,7 +455,7 @@
       .header, .dots, .s-tabs { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
     }
     @media (prefers-contrast: more) {
-      .header, .dots, .s-tabs, .app-box, .ph-card { background: #fff; border: 2px solid var(--text); }
+      .header, .dots, .s-tabs, .app-box, .ph-card, .sec-card { background: #fff; border: 2px solid var(--text); }
     }
   </style>
 </head>
@@ -466,21 +482,23 @@
   </header>
 
   <nav class="dots" aria-label="Sections">
-    <a href="#s1" data-nav><span>Section 1</span></a>
-    <a href="#s2" data-nav><span>Section 2</span></a>
-    <a href="#s3" data-nav><span>Section 3</span></a>
-    <a href="#s4" data-nav><span>Section 4</span></a>
-    <a href="#s5" data-nav><span>Section 5</span></a>
+    <a href="#s1" data-nav><span>What we heard</span></a>
+    <a href="#s2" data-nav><span>Screen time</span></a>
+    <a href="#s3" data-nav><span>Goals</span></a>
+    <a href="#s4" data-nav><span>Nudges</span></a>
+    <a href="#s5" data-nav><span>Focus</span></a>
+    <a href="#s6" data-nav><span>Reflection</span></a>
   </nav>
 
   <!-- Phone navigation: one slim progress rail on the right edge -->
   <nav class="rail" aria-label="Sections">
     <div class="rail-track"><div class="rail-fill"></div></div>
-    <a href="#s1" aria-label="Section 1"></a>
-    <a href="#s2" aria-label="Section 2"></a>
-    <a href="#s3" aria-label="Section 3"></a>
-    <a href="#s4" aria-label="Section 4"></a>
-    <a href="#s5" aria-label="Section 5"></a>
+    <a href="#s1" aria-label="What we heard"></a>
+    <a href="#s2" aria-label="Screen time"></a>
+    <a href="#s3" aria-label="Goals"></a>
+    <a href="#s4" aria-label="Nudges"></a>
+    <a href="#s5" aria-label="Focus"></a>
+    <a href="#s6" aria-label="Reflection"></a>
   </nav>
   <div class="rail-label" id="rail-label"></div>
 
@@ -584,7 +602,70 @@
     </div>
   </div>
 
-  <main id="content"></main>
+  <main id="content">
+    <section class="page" id="s1" data-name="What we heard" aria-labelledby="s1-title">
+      <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-5 4z"/></svg></i><span class="label">What we heard</span></div>
+      <h1 id="s1-title">We surveyed 121 people about their phone habits</h1>
+      <ul class="sec-cards">
+        <li class="sec-card stat"><b>98%</b><p>use their phone when they have other things to do</p></li>
+        <li class="sec-card stat"><b>76%</b><p>believe they have a healthy balance</p></li>
+        <li class="sec-card stat"><b>56%</b><p>believe they spend too much time on social media</p></li>
+      </ul>
+      <p class="sec-note">Our phone habits and how we view them don't always match.</p>
+      <p class="source">Source: BalanceMe team survey, 121 responses.</p>
+    </section>
+    <section class="page" id="s2" data-name="Screen time" aria-labelledby="s2-title">
+      <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span class="label">Screen time</span></div>
+      <h1 id="s2-title">Know your screen time</h1>
+      <ul class="sec-cards">
+        <li class="sec-card"><p>See how much screen time you intend to spend</p></li>
+        <li class="sec-card"><p>Compare your plan with the time you actually spend</p></li>
+        <li class="sec-card"><p>Find your daily average in your phone's settings</p></li>
+      </ul>
+      <a class="sec-link" href="app/">Try it in the app <span aria-hidden="true">&rarr;</span></a>
+    </section>
+    <section class="page" id="s3" data-name="Goals" aria-labelledby="s3-title">
+      <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></i><span class="label">Goals</span></div>
+      <h1 id="s3-title">Goals that flex</h1>
+      <ul class="sec-cards">
+        <li class="sec-card"><p>Build habits that fit your life, not the other way around</p></li>
+        <li class="sec-card"><p>Choose small goals connected to something you genuinely care about, then build on them</p></li>
+        <li class="sec-card"><p>Missing one day never takes stones off your stack</p></li>
+      </ul>
+      <p class="source">Source: <a href="https://pubmed.ncbi.nlm.nih.gov/29189034/">Epton, Currie and Armitage, "Unique Effects of Setting Goals on Behavior Change," 2017</a></p>
+      <a class="sec-link" href="app/">Try it in the app <span aria-hidden="true">&rarr;</span></a>
+    </section>
+    <section class="page" id="s4" data-name="Nudges" aria-labelledby="s4-title">
+      <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></i><span class="label">Nudges</span></div>
+      <h1 id="s4-title">Nudges, not nagging</h1>
+      <ul class="sec-cards">
+        <li class="sec-card"><p>After a long scroll, BalanceMe gives gentle reminders that you can take, snooze or skip</p></li>
+        <li class="sec-card"><p>Choose how you want to spend your time: reading, creative, social or active</p></li>
+        <li class="sec-card"><p>Try charging your phone outside your room to make more screen-free time</p></li>
+      </ul>
+      <a class="sec-link" href="app/">Try it in the app <span aria-hidden="true">&rarr;</span></a>
+    </section>
+    <section class="page" id="s5" data-name="Focus" aria-labelledby="s5-title">
+      <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M9 2.5h6"/></svg></i><span class="label">Focus</span></div>
+      <h1 id="s5-title">Find your focus</h1>
+      <ul class="sec-cards">
+        <li class="sec-card"><p>Set a timer for a short session to help you concentrate on what matters</p></li>
+        <li class="sec-card"><p>Listen to background sounds that help you focus on your work</p></li>
+        <li class="sec-card"><p>Invite friends into a friends-only, no-chat study session where everyone follows the same timer</p></li>
+      </ul>
+      <a class="sec-link" href="app/">Try it in the app <span aria-hidden="true">&rarr;</span></a>
+    </section>
+    <section class="page" id="s6" data-name="Reflection" aria-labelledby="s6-title">
+      <div class="sec-label"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></i><span class="label">Reflection</span></div>
+      <h1 id="s6-title">Check in with yourself</h1>
+      <ul class="sec-cards">
+        <li class="sec-card"><p>Quickly record how you're feeling and make space to check in with yourself</p></li>
+        <li class="sec-card"><p>See your mood alongside your screen time</p></li>
+        <li class="sec-card"><p>Discover which habits and activities help lift your mood</p></li>
+      </ul>
+      <a class="sec-link" href="app/">Try it in the app <span aria-hidden="true">&rarr;</span></a>
+    </section>
+  </main>
 
   <footer class="footer">
     <div class="footer-inner">
@@ -651,7 +732,7 @@
       };
       const showLabel = (y, ratio) => {
         const i = stops.reduce((cur, s, k) => (s <= ratio + 0.001 ? k : cur), 0);
-        label.textContent = "Section " + (i + 1);
+        label.textContent = sections[i].dataset.name;
         label.style.top = y + "px";
         label.style.right = "40px";
         label.classList.add("is-on");
