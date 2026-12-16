@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { Text, View } from 'react-native';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../convex/_generated/api';
-import { LEVEL_REWARDS, levelInfo, levelStart, streakFrom, todayThree } from '../convex/options';
+import { LEVEL_REWARDS, levelInfo, streakFrom, todayThree } from '../convex/options';
 import { useApp, useTheme } from './state';
 import { FONTS } from './themes';
 import { Button, Sheet, T } from './ui';
@@ -145,7 +145,7 @@ function LevelUpSheet({ reward, onClose }) {
         <T style={{ textAlign: 'center' }}>
           {top
             ? 'Your stack is complete and the sun is up. Less screen. More you.'
-            : `You've earned ${fmtXp(levelStart(level))} XP by showing up for yourself.`}
+            : `You earned ${fmtXp(reward?.xp ?? 0)} XP by showing up for yourself.`}
         </T>
         {extra && (
           <T variant="muted" style={{ textAlign: 'center' }}>
