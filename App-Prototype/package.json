@@ -29,5 +29,9 @@
     "web": "expo start --web",
     "export:web": "WEB_BASE_URL=/app expo export --platform web --output-dir ../Website/app --clear"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
 }
