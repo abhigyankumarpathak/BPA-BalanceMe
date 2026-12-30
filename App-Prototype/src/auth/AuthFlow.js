@@ -15,6 +15,7 @@ import { DEFAULT_SETTINGS } from '../../convex/options';
 import { DEMO_USER, FOCUS_AREAS, fmt, MOOD_REPLIES } from '../mockData';
 import { useSaveMood } from '../data';
 import { todayKey } from '../dates';
+import { useOauth, useSignInWithGoogle } from '@convex-dev/auth/methods/google/react';
 
 const isEmail = (e) => /^\S+@\S+\.\S+$/.test(e.trim());
 // The email is the account's username, so the same address always finds the same account
@@ -86,6 +87,39 @@ function Shell({ children, onBack }) {
   );
 }
 
+function GoogleButton() {
+  const t = useTheme();
+  const { signIn } = useSignInWithGoogle(api.auth);
+  const { flowError } = useOauth();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (Platform.OS !== 'web') return null;
+
+  const start = async () => {
+    setBusy(true);
+    setFailed(false);
+    const result = await signIn();
+    if (result.status === 'error') {
+      setBusy(false);
+      setFailed(true);
+    }
+  };
+
+  const message =
+    flowError?.error === 'ACCESS_DENIED'
+      ? 'Google sign-in was canceled.'
+      : failed || flowError
+        ? "Google sign-in didn't work. Please try again."
+        : null;
+
+  return (
+    <View style={{ gap: 8 }}>
+      <Button title={busy ? 'Opening Google…' : 'Continue with Google'} variant="secondary" icon="logo-google" onPress={start} disabled={busy} />
+      {message && <T variant="small" weight="semibold" style={{ color: t.error }}>{message}</T>}
+    </View>
+  );
+}
+
 function Welcome({ go }) {
   const t = useTheme();
   const { setUser } = useApp();
@@ -129,6 +163,7 @@ function Welcome({ go }) {
       </Card>
       <Button title="Create an account" onPress={() => go('signup')} />
       <Button title="I already have an account" variant="secondary" onPress={() => go('login')} />
+      <GoogleButton />
       <Button title="Skip login and look around" variant="ghost" iconRight="arrow-forward" onPress={() => setUser(DEMO_USER)} />
       <Disclaimer />
     </Shell>

@@ -5,6 +5,7 @@ export default defineSchema({
   // One row per account. The login email and password live in the auth components.
   users: defineTable({
     name: v.optional(v.string()),
+    email: v.optional(v.string()),
   }),
 
   // Profile choices. Missing rows fall back to DEFAULT_SETTINGS in options.ts.
